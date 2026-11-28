@@ -2024,10 +2024,10 @@ function build(group,hw,hd,step,corner){
  });
  return{v:V,i:I}}
 var parts=[
- {name:'L',m:build(gLt,.0115,.026,4,9)},
- {name:'X',m:build(gX,.0115,.026,4,9)}
+ {name:'L',m:build(gLt,.0115,.0875,4,9)},
+ {name:'X',m:build(gX,.0115,.0875,4,9)}
 ];
-if(gTm)parts.push({name:'M',m:build(gTm,.0055,.012,3,4)});
+if(gTm)parts.push({name:'M',m:build(gTm,.0055,.079,3,4)});
 
 /* ---------- shaders ---------- */
 function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))return null;return o}
