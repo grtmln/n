@@ -400,6 +400,9 @@ radial-gradient(40% 58% at 16% 80%,color-mix(in srgb,var(--c1) 70%,transparent) 
 @media (prefers-reduced-motion:reduce){.ref-st i{animation:none}}
 
 @media (prefers-reduced-motion:reduce){.slot::before,.slot::after,.slot-tag b{animation:none}}
+.xlogo{touch-action:pan-y}
+.xlogo .x3d-c{position:absolute;left:-150px;top:-380px;display:block;pointer-events:none}
+.xlogo.x3d .xl-base,.xlogo.x3d .xl-x{visibility:hidden}
 </style>
 </head>
 <body>
@@ -1972,6 +1975,201 @@ b.addEventListener('click',function(){set(!on)});
 document.addEventListener('visibilitychange',function(){if(!ctx)return;if(document.hidden)ctx.suspend();else if(on)ctx.resume()});
 })();
 /* sound:end */
+</script>
+<script>/* x3d:start — the existing outline logo (.xlogo), turning in 3D. Same white neon, same flicker on the x. */
+(function(){
+var xl=document.querySelector('.xlogo');if(!xl)return;
+var baseImg=xl.querySelector('.xl-base');if(!baseImg)return;
+var RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* read the outlines straight from the logo that is already on the page */
+var svg='';try{svg=atob(baseImg.getAttribute('src').split('base64,')[1])}catch(e){return}
+var groups=[];svg.replace(/<g [^>]*stroke-width="([\d.]+)"[^>]*>([\s\S]*?)<\/g>/g,function(_,w,body){
+ var subs=[];body.replace(/ d="([^"]+)"/g,function(_,d){d.split('M').forEach(function(part){
+  var pts=[],m,re=/(-?[\d.]+)[ ,](-?[\d.]+)/g;while((m=re.exec(part)))pts.push([+m[1],+m[2]]);if(pts.length>2)subs.push(pts)})});
+ groups.push({w:+w,subs:subs})});
+function byW(w){return groups.filter(function(g){return g.w===w})[0]}
+var gX=byW(10),gLt=byW(11),gTm=byW(5);
+if(!gX||!gLt)return;
+var cv=document.createElement('canvas');cv.className='x3d-c';cv.setAttribute('aria-hidden','true');
+var gl=null,gl2=false,ctxo={antialias:false,alpha:true,premultipliedAlpha:true};try{gl=cv.getContext('webgl2',ctxo);if(gl)gl2=true;else gl=cv.getContext('webgl',ctxo)||cv.getContext('experimental-webgl')}catch(e){}
+if(!gl)return;
+
+/* ---------- geometry: each outline becomes a front tube + a back tube + a faint glass wall ---------- */
+var CX=1760,CY=250,SC=1/500,HD=.075;
+function sub(a,b){return[a[0]-b[0],a[1]-b[1]]}function len(a){return Math.hypot(a[0],a[1])}
+function roundCorners(p,R){var n=p.length,out=[];
+ for(var i=0;i<n;i++){var a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n],v1=sub(a,b),v2=sub(c,b),l1=len(v1),l2=len(v2),d=Math.min(R,.45*l1,.45*l2);
+  var p1=[b[0]+v1[0]/l1*d,b[1]+v1[1]/l1*d],p2=[b[0]+v2[0]/l2*d,b[1]+v2[1]/l2*d];
+  for(var k=0;k<=5;k++){var t=k/5,u=1-t;out.push([u*u*p1[0]+2*u*t*b[0]+t*t*p2[0],u*u*p1[1]+2*u*t*b[1]+t*t*p2[1]])}}
+ return out}
+function resample(p,h){var q=p.concat([p[0]]),out=[q[0]],acc=0;
+ for(var i=1;i<q.length;i++){var a=q[i-1],b=q[i],seg=len(sub(b,a)),pos=0;
+  while(seg-pos>=h-acc){pos+=h-acc;acc=0;var t=pos/seg;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}
+  acc+=seg-pos}
+ if(len(sub(out[out.length-1],out[0]))<h*.5)out.pop();return out}
+function toW(p){return p.map(function(a){return[(a[0]-CX)*SC,-(a[1]-CY)*SC]})}
+function build(group,r,step,corner){
+ var T={v:[],i:[]},W={v:[],i:[]},SI=10;
+ group.subs.forEach(function(poly){
+  var P=toW(resample(roundCorners(poly,corner),step)),n=P.length,tn=[],i,j;
+  for(i=0;i<n;i++){var a=P[(i-1+n)%n],b=P[(i+1)%n],tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty)||1;tn.push([tx/l,ty/l])}
+  [HD,-HD].forEach(function(z){var base=T.v.length/9|0;
+   for(i=0;i<=n;i++){var k=i%n,t=tn[k],nx=-t[1],ny=t[0];
+    for(j=0;j<=SI;j++){var th=j/SI*Math.PI*2,c=Math.cos(th),s=Math.sin(th);
+     T.v.push(P[k][0]+nx*c*r,P[k][1]+ny*c*r,z+s*r,nx*c,ny*c,s,t[0],t[1],0)}}
+   for(i=0;i<n;i++)for(j=0;j<SI;j++){var a0=base+i*(SI+1)+j,b0=a0+SI+1;T.i.push(a0,a0+1,b0,a0+1,b0+1,b0)}});
+  var wb=W.v.length/9|0;
+  for(i=0;i<=n;i++){var k2=i%n,t2=tn[k2];
+   W.v.push(P[k2][0],P[k2][1],HD,-t2[1],t2[0],0,t2[0],t2[1],0,P[k2][0],P[k2][1],-HD,-t2[1],t2[0],0,t2[0],t2[1],0)}
+  for(i=0;i<n;i++){var a1=wb+i*2;W.i.push(a1,a1+1,a1+2,a1+1,a1+3,a1+2)}
+ });
+ return{T:T,W:W}}
+var parts=[
+ {name:'L',m:build(gLt,.0125,4,9),k:1},
+ {name:'X',m:build(gX,.0125,4,9),k:1}
+];
+if(gTm)parts.push({name:'M',m:build(gTm,.0042,3,4),k:1});
+
+/* ---------- shaders ---------- */
+function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))return null;return o}
+function prog(vs,fs){var a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs);if(!a||!b)return null;var p=gl.createProgram();gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;
+ p.u={};var n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(var i=0;i<n;i++){var q=gl.getActiveUniform(p,i);p.u[q.name]=gl.getUniformLocation(p,q.name)}return p}
+var VS3='attribute vec3 aP;attribute vec3 aN;attribute vec3 aT;uniform mat4 uM,uVP;uniform mat3 uR;varying vec3 vN,vP,vT;void main(){vec4 w=uM*vec4(aP,1.);vP=w.xyz;vN=uR*aN;vT=uR*aT;gl_Position=uVP*w;}';
+var L1='normalize(vec3(-.45,.75,.55))',L2='normalize(vec3(.8,.2,.5))';
+var TUBE_FS='precision highp float;varying vec3 vN,vP,vT;uniform vec3 uCam;uniform float uInt;'+
+ 'void main(){vec3 N=normalize(vN),T=normalize(vT),V=normalize(uCam-vP);'+
+ 'vec3 Vp=V-T*dot(V,T);vec3 Vd=Vp/max(length(Vp),1e-4);float c=clamp(dot(N,Vd),0.,1.);float dd=sqrt(1.-c*c);'+
+ 'float rc=.74;float ch=sqrt(max(rc*rc-dd*dd,0.))/rc;'+
+ 'float a=smoothstep(.0,.62,ch),hot=pow(ch,2.2);'+
+ 'vec3 col=(vec3(1.05*a)+vec3(hot*.4))*uInt;'+
+ 'float nv=max(dot(N,V),0.);float F=.04+.96*pow(1.-nv,4.);vec3 R=reflect(-V,N);'+
+ 'float s=pow(max(dot(R,'+L1+'),0.),150.)*1.8+pow(max(dot(R,'+L2+'),0.),80.)*.8;'+
+ 'col+=vec3(s)*F*uInt*.9;gl_FragColor=vec4(col,1.);}';
+var WALL_FS='precision highp float;varying vec3 vN,vP,vT;uniform vec3 uCam;uniform float uInt;'+
+ 'void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float nv=abs(dot(N,V));'+
+ 'float a=(.03+.5*pow(1.-nv,2.2))*uInt;vec3 R=reflect(-V,N);a+=pow(max(dot(R,'+L1+'),0.),40.)*.25*uInt;gl_FragColor=vec4(vec3(a),1.);}';
+var QV='attribute vec2 aP;varying vec2 vU;void main(){vU=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}';
+var COPY_FS='precision highp float;varying vec2 vU;uniform sampler2D uT;uniform float uK;void main(){vec3 c=texture2D(uT,vU).rgb;c=max(c-uK,0.)*(1.+uK);gl_FragColor=vec4(c,1.);}';
+var BLUR_FS='precision highp float;varying vec2 vU;uniform sampler2D uT;uniform vec2 uD;void main(){vec3 c=texture2D(uT,vU).rgb*.2270270270;'+
+ 'c+=(texture2D(uT,vU+uD*1.3846153846).rgb+texture2D(uT,vU-uD*1.3846153846).rgb)*.3162162162;'+
+ 'c+=(texture2D(uT,vU+uD*3.2307692308).rgb+texture2D(uT,vU-uD*3.2307692308).rgb)*.0702702703;gl_FragColor=vec4(c,1.);}';
+var COMP_FS='precision highp float;varying vec2 vU;uniform sampler2D uS,uB0,uB1,uB2,uB3;uniform float uBl;'+
+ 'void main(){vec3 s=texture2D(uS,vU).rgb;vec3 b=texture2D(uB0,vU).rgb*.4+texture2D(uB1,vU).rgb*.5+texture2D(uB2,vU).rgb*.5+texture2D(uB3,vU).rgb*.4;'+
+ 'float c=s.r+b.r*uBl;float m=c<.75?c:.75+.25*(1.-exp(-(c-.75)/.25));m=max(m,0.);gl_FragColor=vec4(vec3(m),m);}';
+var pT=prog(VS3,TUBE_FS),pW=prog(VS3,WALL_FS),pC=prog(QV,COPY_FS),pB=prog(QV,BLUR_FS),pM=prog(QV,COMP_FS);
+if(!pT||!pW||!pC||!pB||!pM)return;
+
+/* ---------- buffers ---------- */
+function vbo(a,t){var b=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,b);gl.bufferData(t||gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b}
+var uint=gl2||gl.getExtension('OES_element_index_uint');
+function mkIdx(a){var big=a.some(function(v){return v>65535});if(big&&!uint)return null;return{b:vbo(big?new Uint32Array(a):new Uint16Array(a),gl.ELEMENT_ARRAY_BUFFER),t:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:a.length}}
+for(var q=0;q<parts.length;q++){var pr=parts[q];
+ pr.tb=vbo(new Float32Array(pr.m.T.v));pr.ti=mkIdx(pr.m.T.i);pr.wb=vbo(new Float32Array(pr.m.W.v));pr.wi=mkIdx(pr.m.W.i);
+ if(!pr.ti||!pr.wi)return}
+var qB=vbo(new Float32Array([-1,-1,1,-1,-1,1,1,1]));
+function bind3(p,buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);[['aP',0],['aN',12],['aT',24]].forEach(function(a){var l=gl.getAttribLocation(p,a[0]);if(l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,a[1])})}
+function bindQ(p){gl.bindBuffer(gl.ARRAY_BUFFER,qB);var l=gl.getAttribLocation(p,'aP');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0)}
+function offAttribs(){for(var i=0;i<6;i++)gl.disableVertexAttribArray(i)}
+
+/* ---------- render targets ---------- */
+var W=0,H=0,sceneFB=null,sceneTex,bl=[],msFB=null,msRB=null;
+function mkTex(w,h){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
+function mkFB(t){var f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f}
+function makeTargets(){
+ if(sceneFB){gl.deleteFramebuffer(sceneFB);gl.deleteTexture(sceneTex);bl.forEach(function(b){gl.deleteFramebuffer(b.fa);gl.deleteFramebuffer(b.fb);gl.deleteTexture(b.a);gl.deleteTexture(b.b)});bl=[]}
+ if(msFB){gl.deleteFramebuffer(msFB);gl.deleteRenderbuffer(msRB);msFB=null}
+ sceneTex=mkTex(W,H);sceneFB=mkFB(sceneTex);
+ if(gl2){msRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,W,H);msFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,msFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msRB)}
+ for(var i=0;i<4;i++){var w=Math.max(8,W>>(i+1)),h=Math.max(8,H>>(i+1)),a=mkTex(w,h),b=mkTex(w,h);bl.push({w:w,h:h,a:a,b:b,fa:mkFB(a),fb:mkFB(b)})}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+
+/* ---------- the 8 s flicker of the x, exactly the keyframes of the page's own "neon" animation ---------- */
+var KF=[[0,0],[6,0],[6.3,1],[6.9,.08],[7.5,1],[8,.2],[8.5,1],[10,1],[40,1],[40.5,.15],[41.2,1],[41.8,0],[45,0],[45.3,1],[45.9,.1],[46.5,1],[48,1],[76,1],[76.5,.1],[77.2,1],[77.8,0],[78.3,.9],[79,0],[100,0]];
+function neon(t){var p=(t%8)/8*100;for(var i=1;i<KF.length;i++)if(p<=KF[i][0]){var a=KF[i-1],b=KF[i],u=(p-a[0])/Math.max(1e-6,b[0]-a[0]);return a[1]+(b[1]-a[1])*u}return 0}
+
+/* ---------- matrices ---------- */
+function persp(f,a,n,fr){var t=1/Math.tan(f/2),r=1/(n-fr);return[t/a,0,0,0,0,t,0,0,0,0,(n+fr)*r,-1,0,0,2*n*fr*r,0]}
+function mulM(a,b){var o=new Array(16);for(var i=0;i<4;i++)for(var j=0;j<4;j++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o}
+function rotY(a){var c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]}
+function rotX(a){var c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]}
+function rotZ(a){var c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]}
+function m3(m){return[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]]}
+
+/* ---------- state + interaction ---------- */
+var yaw=.5,pitch=0,extraV=0,drag=false,lx=0,ly=0,lt=0,dragYaw=0,hx=0,hy=0,hxs=0,hys=0;
+var vis=false,raf=0,last=0,t0=0,started=false,ratio=1.1,xr=null,scrolling=false,sk=false,sTo=0;
+function resize(){
+ var b=xl.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),mult=dpr>=1.5?1:2;
+ var dw=Math.max(2,Math.round((b.width+300)*dpr)),dh=Math.max(2,Math.round((b.height+760)*dpr));
+ while(dw*dh*mult*mult>4.4e6&&mult>1)mult=1;
+ var w=dw*mult,h=dh*mult;
+ cv.style.width=(dw/dpr)+'px';cv.style.height=(dh/dpr)+'px';ratio=(dw/dpr)/Math.max(1,b.width);xr=b;
+ if(w!==W||h!==H||!sceneFB){W=w;H=h;cv.width=W;cv.height=H;makeTargets()}}
+function frame(now){
+ raf=0;if(!vis)return;
+ if(scrolling){sk=!sk;if(sk){raf=requestAnimationFrame(frame);return}}
+ var dt=Math.min(.05,(now-last)/1000);last=now;var t=(now-t0)/1000;
+ if(!drag){
+  var fr=Math.round(yaw/6.283185307)*6.283185307,tg=fr+(RM?0:.32*Math.sin(t*.6));
+  yaw+=(tg-yaw)*(1-Math.exp(-dt/.5))+extraV*dt;extraV*=Math.exp(-dt/1.2);
+  var pt=0;
+  pitch+=(pt-pitch)*(1-Math.exp(-dt/1.8))}
+ hxs+=(hx-hxs)*(1-Math.exp(-dt/.45));hys+=(hy-hys)*(1-Math.exp(-dt/.45));
+ var Rm=mulM(rotX(pitch+hys*.1),mulM(rotZ(0),rotY(yaw+hxs*.2)));
+ var asp=W/H,fov=.28;
+ var d=3.52*ratio/(Math.tan(fov/2)*asp);
+ var P=persp(fov,asp,.5,60),Vw=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-d,1],VP=mulM(P,Vw),cam=[0,0,d];
+ gl.bindFramebuffer(gl.FRAMEBUFFER,msFB||sceneFB);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+ var rot=m3(Rm),xI=RM?1:.14+.86*neon(t+0);
+ function setU(p,k){gl.uniformMatrix4fv(p.u.uM,false,Rm);gl.uniformMatrix3fv(p.u.uR,false,rot);gl.uniformMatrix4fv(p.u.uVP,false,VP);gl.uniform3fv(p.u.uCam,cam);gl.uniform1f(p.u.uInt,k)}
+ parts.forEach(function(pr){var k=pr.name==='X'?xI:1;
+  gl.useProgram(pT);offAttribs();bind3(pT,pr.tb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pr.ti.b);setU(pT,k);gl.drawElements(gl.TRIANGLES,pr.ti.n,pr.ti.t,0)});
+ gl.disable(gl.CULL_FACE);
+ parts.forEach(function(pr){var k=pr.name==='X'?xI:1;
+  gl.useProgram(pW);offAttribs();bind3(pW,pr.wb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pr.wi.b);setU(pW,k);gl.drawElements(gl.TRIANGLES,pr.wi.n,pr.wi.t,0)});
+ gl.disable(gl.BLEND);
+ if(msFB){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msFB);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,sceneFB);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST)}
+ var src=sceneTex;
+ for(var i=0;i<4;i++){var b=bl[i];gl.bindFramebuffer(gl.FRAMEBUFFER,b.fa);gl.viewport(0,0,b.w,b.h);
+  gl.useProgram(pC);offAttribs();bindQ(pC);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);gl.uniform1i(pC.u.uT,0);gl.uniform1f(pC.u.uK,i?0:.06);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.useProgram(pB);offAttribs();bindQ(pB);gl.uniform1i(pB.u.uT,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,b.fb);gl.bindTexture(gl.TEXTURE_2D,b.a);gl.uniform2f(pB.u.uD,1.7/b.w,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,b.fa);gl.bindTexture(gl.TEXTURE_2D,b.b);gl.uniform2f(pB.u.uD,0,1.7/b.h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  src=b.a}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.useProgram(pM);offAttribs();bindQ(pM);
+ var names=['uS','uB0','uB1','uB2','uB3'],texs=[sceneTex,bl[0].a,bl[1].a,bl[2].a,bl[3].a];
+ for(var i2=0;i2<5;i2++){gl.activeTexture(gl.TEXTURE0+i2);gl.bindTexture(gl.TEXTURE_2D,texs[i2]);gl.uniform1i(pM.u[names[i2]],i2)}
+ gl.uniform1f(pM.u.uBl,1.05);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.activeTexture(gl.TEXTURE0);
+ raf=requestAnimationFrame(frame)}
+
+/* drag / touch spins it; it keeps turning on its own */
+xl.style.touchAction='pan-y';
+xl.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;lx=e.clientX;ly=e.clientY;lt=performance.now();extraV=0;dragYaw=0;try{xl.setPointerCapture(e.pointerId)}catch(_){}});
+xl.addEventListener('pointerenter',function(){xr=xl.getBoundingClientRect()});
+xl.addEventListener('pointermove',function(e){
+ if(e.pointerType==='mouse'&&xr){hx=(e.clientX-xr.left)/xr.width*2-1;hy=(e.clientY-xr.top)/xr.height*2-1}
+ if(!drag)return;var now=performance.now(),dx=e.clientX-lx,dy=e.clientY-ly,dts=Math.max(.001,(now-lt)/1000);
+ yaw+=dx*.009;if(e.pointerType==='mouse')pitch=Math.max(-.3,Math.min(.3,pitch+dy*.004));dragYaw=dragYaw*.6+(dx*.009/dts)*.4;lx=e.clientX;ly=e.clientY;lt=now});
+function up(){if(!drag)return;drag=false;extraV=Math.max(-9,Math.min(9,dragYaw));dragYaw=0}
+xl.addEventListener('pointerup',up);xl.addEventListener('pointercancel',up);xl.addEventListener('lostpointercapture',up);
+xl.addEventListener('pointerleave',function(){if(!drag){hx=0;hy=0}});
+
+addEventListener('scroll',function(){scrolling=true;clearTimeout(sTo);sTo=setTimeout(function(){scrolling=false},140)},{passive:true});
+/* ---------- lifecycle ---------- */
+function onVis(v){vis=v;if(v){if(!started){started=true;t0=performance.now()}last=performance.now();if(!raf)raf=requestAnimationFrame(frame)}}
+if('IntersectionObserver' in window)new IntersectionObserver(function(en){onVis(en[0].isIntersecting&&!document.hidden)},{rootMargin:'100px'}).observe(xl);else onVis(true);
+document.addEventListener('visibilitychange',function(){if(document.hidden)vis=false;else{var r=xl.getBoundingClientRect();onVis(r.bottom>0&&r.top<innerHeight)}});
+new ResizeObserver(resize).observe(xl);
+cv.addEventListener('webglcontextlost',function(e){e.preventDefault();vis=false;xl.classList.remove('x3d')});
+cv.addEventListener('webglcontextrestored',function(){location.reload()});
+xl.appendChild(cv);xl.classList.add('x3d');resize();
+
+})();
+/* x3d:end */
 </script>
 </body>
 </html>
