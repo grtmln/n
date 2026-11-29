@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="color">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#06060a">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>404 — nuxnce</title>
@@ -66,19 +68,37 @@ h1 .xx img{display:block;height:.72em;width:auto;margin-top:-.01em;margin-bottom
 .lead{margin-top:5vh;max-width:900px;font-family:var(--f-display);font-weight:700;font-size:clamp(26px,3.6vw,52px);line-height:1.12;letter-spacing:-.04em}
 .sub{margin-top:22px;max-width:560px;font-family:var(--f-mono);font-size:clamp(12px,1.3vw,15px);letter-spacing:.02em;color:var(--mute)}
 .pill{font-family:var(--f-mono);font-size:14px;text-transform:lowercase}
-footer{padding:30px 5vw;color:var(--mute);font-family:var(--f-mono);font-size:13px;text-transform:lowercase;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line)}
+footer{padding:30px 5vw;color:var(--mute);font-family:var(--f-mono);font-size:13px;text-transform:lowercase;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .rv{opacity:0;transform:translateY(24px);filter:blur(12px);animation:rv 1s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes rv{to{opacity:1;transform:none;filter:none}}
 @media (max-width:600px){nav a:not(.logo){display:none}}
 @media (prefers-reduced-motion:reduce){.rv{animation:none;opacity:1;transform:none;filter:none}h1 .xx img{animation:none}}
 
+
+/* ---- background + logo behaviour taken over from the main page ---- */
+.grain{transform:translateZ(0);backface-visibility:hidden}
+.bg{background:var(--bg);transition:background .6s ease;will-change:transform}
+#bgc{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh;display:block;opacity:0;transition:opacity 1.4s ease}
+.bg.gl.on #bgc{opacity:1}
+.blob{display:none}.bg.nogl .blob{display:block}
+.logo img{animation:logoOn 1.4s linear 1.4s;filter:url(#logoTint);max-width:100%}
+@keyframes logoOn{0%,8%{opacity:0}9%{opacity:.85}10.5%{opacity:.05}13%{opacity:.7}14.5%,22%{opacity:0}23%{opacity:1}25%{opacity:.15}28%{opacity:.9}30%,34%{opacity:.3}35%{opacity:1}38%{opacity:.55}41%,100%{opacity:1}}
+@keyframes logoOff{0%{opacity:1;animation-timing-function:cubic-bezier(.9,0,1,1)}7%{opacity:.42;animation-timing-function:ease-out}15%{opacity:.62;animation-timing-function:cubic-bezier(.3,.6,.35,1)}100%{opacity:.16}}
+.logo img.lo{animation:logoOff 1.5s linear forwards}.logo img.li{animation:logoOn 1.4s linear forwards}
+.logo{cursor:pointer}
+:root[data-theme="dark"] .grain{opacity:.7}
+@media (prefers-reduced-motion:reduce){.logo img{animation:none}.logo img.lo{opacity:.16;animation:none}.logo img.li{animation:none}}
+/* the logo breaks loose and bounces around the screen */
+.logo.dvd{position:fixed;left:0;top:0;z-index:60;margin:0;will-change:transform}
+.logo.dvd img{filter:url(#logoTint) drop-shadow(0 2px 14px rgba(0,0,0,.4))}
 </style>
 </head>
 <body>
-<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="bg"><canvas id="bgc" aria-hidden="true"></canvas><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
 <svg class="grain" width="100%" height="100%" aria-hidden="true"><filter id="gn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="4" seed="7"/><feColorMatrix type="saturate" values=".4"/><feComponentTransfer><feFuncR type="linear" slope="2" intercept="-.5"/><feFuncG type="linear" slope="2" intercept="-.5"/><feFuncB type="linear" slope="2" intercept="-.5"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#gn)"/></svg>
 <div id="cur"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEwNzYgMzUgNjkyIDQyNiIgd2lkdGg9IjY5MiIgaGVpZ2h0PSI0MjYiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+PHBhdGggZD0iTTExNzggNTUgTDEzMTIgMjQ4IEwxMDk2IDQ0MCBMMTI5MyA0NDAgTDE0MDQgMzI5IEwxNDY4IDQ0MCBMMTY2NiA0NDAgTDE1MzEgMjQ3IEwxNDQzIDI0NyBMMTQ0MCAyNDUgTDE1NzMgMTI0IEwxNjcxIDEyMyBMMTc0NyA1NiBMMTU1MCA1NSBMMTQzOCAxNjYgTDEzNzQgNTVaIi8+PC9nPjwvc3ZnPg=="></div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="logoTint" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix id="logoM" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter></svg>
 <nav>
 <a class="logo" href="https://nuxnce.com" aria-label="nuxnce"><img alt="nuxnce" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjIwIDIwIDM0ODAgNDIwIiB3aWR0aD0iMzQ4MCIgaGVpZ2h0PSI0MjAiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+PHBhdGggZD0iTTU3NyA5OCBMNTU4IDc4IEw1NDAgNjcgTDUxMyA1NyBMNDc2IDUwIEw0MjEgNDkgTDM2NCA1NyBMMzA4IDc0IEwyNDUgMTA1IEwyNDMgMTA0IEwyNTIgNTUgTDEwMCA1NiBMNDkgMjk1IEwxMTMgMjk2IEwxMTggMjk4IEw4NyA0NDAgTDE3MSA0MzkgTDIxNSAyMzMgTDI0MyAyMTQgTDI3NiAxOTggTDMwOSAxODggTDMzMyAxODQgTDM3MCAxODQgTDM5OCAxOTEgTDQxNSAyMDMgTDQyMiAyMTMgTDQyNyAyMjcgTDQyOCAyNTMgTDQyNSAyNzUgTDM5MCA0MzkgTDU0MiA0NDAgTDU1OSAzNjcgTDU5NiAxODYgTDU5NyAxNjEgTDU5MyAxMzMgTDU4OCAxMThaIi8+PHBhdGggZD0iTTYzOCA1NiBMNTk0IDI2MCBMNTg1IDMxMCBMNTg1IDM0NiBMNTg5IDM2NiBMNTk5IDM5MCBMNjE3IDQxMiBMNjM3IDQyNiBMNjcwIDQzOSBMNzE0IDQ0NiBMNzY0IDQ0NiBMODEwIDQ0MCBMODQ5IDQzMCBMODkzIDQxMyBMOTM2IDM5MSBMOTM3IDM5NiBMOTI5IDQ0MCBMMTA4MSA0NDAgTDExNjIgNTUgTDEwMTAgNTYgTDk2NSAyNjQgTDkzNCAyODQgTDkxNiAyOTMgTDg4MiAzMDUgTDg1MSAzMTEgTDgwOSAzMTEgTDc5NiAzMDkgTDc3NiAzMDEgTDc2MyAyODkgTDc1NyAyNzggTDc1MyAyNjIgTDc1MyAyNDIgTDc1OSAyMDUgTDY5MCAyMDUgTDY4MiAyMDMgTDcxNCA1NloiLz48cGF0aCBkPSJNMTE3OCA1NSBMMTMxMiAyNDggTDEwOTYgNDQwIEwxMjkzIDQ0MCBMMTQwNCAzMjkgTDE0NjggNDQwIEwxNjY2IDQ0MCBMMTUzMSAyNDcgTDE0NDMgMjQ3IEwxNDQwIDI0NSBMMTU3MyAxMjQgTDE2NzEgMTIzIEwxNzQ3IDU2IEwxNTUwIDU1IEwxNDM4IDE2NiBMMTM3NCA1NVoiLz48cGF0aCBkPSJNMjI0MyAxMDQgTDIyMzUgOTMgTDIyMTcgNzYgTDIxODIgNTkgTDIxMzggNTAgTDIwODQgNDkgTDIwNDAgNTQgTDE5ODkgNjcgTDE5NDkgODMgTDE5MDYgMTA2IEwxOTE0IDU1IEwxODU0IDU2IEwxNzk5IDI0OCBMMTc5NyAyNTAgTDE3MjAgMjUxIEwxNjgwIDQ0MCBMMTgzMyA0NDAgTDE4NzggMjMyIEwxOTAzIDIxNSBMMTkyNiAyMDMgTDE5NjMgMTkwIEwxOTk2IDE4NCBMMjAzMyAxODQgTDIwNTggMTkwIEwyMDc4IDIwNCBMMjA4OCAyMjIgTDIwOTAgMjMzIEwyMDg4IDI2OCBMMjA1MiA0NDAgTDIyMDUgNDQwIEwyMjU4IDE4NyBMMjI1OSAxNjMgTDIyNTcgMTQyIEwyMjUxIDEyMFoiLz48cGF0aCBkPSJNMjc3MSAxMjUgTDI3NTYgMTA1IEwyNzI5IDgzIEwyNjk1IDY3IEwyNjU0IDU2IEwyNTkzIDQ5IEwyNTMyIDQ5IEwyNDc1IDU1IEwyNDQ0IDYyIEwyNDIyIDE2NiBMMjI5MCAxNjcgTDIyNzMgMjAwIEwyMjY1IDIyMyBMMjI1OCAyNTAgTDIyNTMgMjg2IEwyMjU1IDMyOCBMMjI1OSAzNDUgTDIyNjcgMzY1IEwyMjc5IDM4NCBMMjI5NCAzOTkgTDIzMjQgNDE5IEwyMzY0IDQzNCBMMjQxNyA0NDQgTDI0NDIgNDQ2IEwyNTE0IDQ0NiBMMjU3NSA0MzkgTDI2MTAgNDMxIEwyNjUxIDQxNiBMMjY4OSAzOTUgTDI3MTIgMzc3IEwyNzI4IDM2MSBMMjc0MSAzNDUgTDI3NTggMzE4IEwyNzc1IDI3NSBMMjYyNyAyNzQgTDI2MTkgMjc4IEwyNTk1IDMwMCBMMjU2OSAzMTIgTDI1MzMgMzE4IEwyNDcwIDMxNyBMMjQ0MSAzMTAgTDI0MjYgMzAxIEwyNDE3IDI5MSBMMjQxMSAyNzQgTDI0MTEgMjU2IEwyNDE3IDIzMiBMMjQzMCAyMTAgTDI0NTAgMTkzIEwyNDc4IDE4MiBMMjUwMyAxNzggTDI1NTQgMTc3IEwyNTc2IDE3OSBMMjYwMCAxODUgTDI2MTcgMTk2IEwyNzg3IDE5NiBMMjc4OCAxODEgTDI3ODEgMTQ2WiIvPjxwYXRoIGQ9Ik0zMzM1IDE1MiBMMzE1OCAxNTEgTDMxNTggMTQzIEwzMTc1IDU1IEwzMTI0IDQ5IEwzMDUxIDUwIEwzMDA2IDU2IEwyOTU2IDY4IEwyOTA5IDg4IEwyODc5IDEwNyBMMjg1MSAxMzIgTDI4MjUgMTY1IEwyODA0IDIwOCBMMjc5MiAyNTEgTDI3ODcgMjkwIEwyNzkwIDMzMSBMMjk0MCAzMzIgTDI5NDEgMzM1IEwyOTIwIDQzNSBMMjkyMSA0MzkgTDI5NzMgNDQ2IEwzMDQzIDQ0NiBMMzA5NCA0NDEgTDMxNTEgNDI4IEwzMTk5IDQwOCBMMzIyMiAzOTQgTDMyNDIgMzc4IEwzMjc0IDM0MiBMMzI4NSAzMjQgTDMyOTcgMjk3IEwzMTY0IDI5NiBMMzE0NyAyOTkgTDMxMTggMzEzIEwzMDkzIDMyMSBMMzA2MiAzMjUgTDMwMTUgMzI1IEwyOTg4IDMyMCBMMjk2NSAzMDkgTDI5NTMgMjk3IEwyOTQxIDI3NSBMMzMxMCAyNzNaTTI5NjYgMTk2IEwyOTkzIDE3MyBMMzAxOSAxNjIgTDMwNDIgMTU4IEwzMTAyIDE1OCBMMzEyOCAxNjMgTDMxNDUgMTcyIEwzMTY1IDE5NVoiLz48cGF0aCBkPSJNMzM1MyA0NyBMMzM1MSA1OSBMMzM0MyA2MCBMMzM0MSA2OSBMMzM0OCA3MSBMMzM0NCA5MCBMMzM0NCAxMDEgTDMzNTEgMTA2IEwzMzY5IDEwNiBMMzM3MSA5NiBMMzM2MCA5NiBMMzM1OCA5NCBMMzM2MyA3MCBMMzM3OCA3MCBMMzM4MCA2MCBMMzM2NiA2MCBMMzM2NyA0N1oiLz48cGF0aCBkPSJNMzM5MCA2MCBMMzM4MCAxMDYgTDMzOTQgMTA2IEwzNDAwIDc5IEwzNDA3IDcwIEwzNDExIDY5IEwzNDE2IDcyIEwzNDE2IDgxIEwzNDEwIDEwNiBMMzQyNCAxMDYgTDM0MzAgNzkgTDM0MzcgNzAgTDM0NDEgNjkgTDM0NDYgNzIgTDM0NDYgODEgTDM0NDAgMTA2IEwzNDU0IDEwNiBMMzQ2MSA3NiBMMzQ2MSA2OCBMMzQ1OCA2MiBMMzQ1MiA1OSBMMzQ0NSA1OSBMMzQzMSA2NyBMMzQyOCA2MiBMMzQyMiA1OSBMMzQxMCA2MSBMMzQwNCA2NiBMMzQwNCA2MFoiLz48L2c+PC9zdmc+"></a>
 <div><a href="https://nuxnce.com">back to the lab</a></div>
@@ -143,6 +163,96 @@ var nv=document.querySelector('nav');
 function sc(){nv.classList.toggle('on',scrollY>10)}
 addEventListener('scroll',sc,{passive:true});sc();
 })();
+</script>
+<script>
+/* bg:start — one continuous colour field instead of separate blobs: no edges, no layers, dithered */
+(function(){
+var bg=document.querySelector('.bg'),cv=document.getElementById('bgc');if(!bg||!cv)return;bg.classList.add('nogl');
+var gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});if(!gl)return;
+function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null}
+var vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+var fs=sh(gl.FRAGMENT_SHADER,'precision highp float;uniform vec2 R;uniform float T;uniform vec2 M;uniform float Sc;uniform vec3 C1,C2,C3,C4,B;uniform vec4 W;uniform float K;'+
+'float g(vec2 q,vec2 c,float s){vec2 d=q-c;return exp(-dot(d,d)/(2.*s*s));}'+
+'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+'void main(){vec2 q=(gl_FragCoord.xy-.5*R)/max(R.x,R.y);float t=T*.16;'+
+'vec2 a1=vec2(-.46,.34)+vec2(sin(t*1.3),cos(t*.9))*.2+M*.34+vec2(sin(Sc*.9)*.26,-Sc*.05);'+
+'vec2 a2=vec2(.50,.26)+vec2(cos(t*1.1+1.),sin(t*1.4))*.2-M*.42+vec2(-sin(Sc*.7+1.)*.28,Sc*.04);'+
+'vec2 a3=vec2(-.06,-.50)+vec2(sin(t*.8+2.),cos(t*1.2+1.))*.22+M*.26+vec2(cos(Sc*.8+2.)*.32,Sc*.06);'+
+'vec2 a4=vec2(.46,-.42)+vec2(cos(t+3.),sin(t*.7))*.18-M*.31+vec2(-cos(Sc*1.1)*.28,Sc*.07);'+
+'float w1=g(q,a1,.36)*W.x,w2=g(q,a2,.38)*W.y,w3=g(q,a3,.36)*W.z,w4=g(q,a4,.34)*W.w;'+
+'float S=w1+w2+w3+w4;vec3 c=(C1*w1+C2*w2+C3*w3+C4*w4)/max(S,1e-4);'+
+'float al=pow(1.-exp(-S*1.25),1.9)*K;vec3 o=mix(B,c,al);'+
+'o+=(h(gl_FragCoord.xy+T)-.5)*(2./255.);gl_FragColor=vec4(o,1.);}');
+if(!vs||!fs)return;
+var pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
+gl.useProgram(pr);var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var la=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
+var UL=function(n){return gl.getUniformLocation(pr,n)},uC1=UL('C1'),uC2=UL('C2'),uC3=UL('C3'),uC4=UL('C4'),uB=UL('B'),uW=UL('W'),uK=UL('K');
+var TH={
+ color:{c1:[1,.13,.14],c2:[.12,.3,1],c3:[1,.5,.12],c4:[.24,.8,.5],b:[.035,.012,.03],w:[1.9,.85,.95,.55],k:.78},
+ dark:{c1:[.5,.09,.12],c2:[.1,.15,.42],c3:[.5,.2,.1],c4:[.12,.3,.22],b:[.012,.012,.02],w:[1,1,.95,.38],k:.42},
+ light:{c1:[1,.62,.6],c2:[.62,.72,1],c3:[1,.8,.6],c4:[.68,.93,.8],b:[.949,.941,.925],w:[1,1,.95,.5],k:.8}
+};
+function flat(t){return t.c1.concat(t.c2,t.c3,t.c4,t.b,t.w,[t.k])}
+var tn=document.documentElement.getAttribute('data-theme');if(!TH[tn])tn='color';var cur=flat(TH[tn]),tgt=cur.slice();
+addEventListener('nx-theme',function(e){var n=e.detail;if(TH[n])tgt=flat(TH[n])});
+var uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T'),uM=gl.getUniformLocation(pr,'M'),uS=gl.getUniformLocation(pr,'Sc');
+var S=.5,w=0,hh=0;
+var cw=0,ch=0;
+function size(){var W=cv.clientWidth||innerWidth,H=cv.clientHeight||innerHeight;if(Math.abs(W-cw)<2&&Math.abs(H-ch)<2)return;cw=W;ch=H;w=Math.max(2,Math.round(W*S));hh=Math.max(2,Math.round(H*S));cv.width=w;cv.height=hh;gl.viewport(0,0,w,hh);if(started)draw()}
+var started=false;size();addEventListener('resize',size);
+var mx=0,my=0,tx=0,ty=0,sc=0;addEventListener('pointermove',function(e){tx=e.clientX/innerWidth-.5;ty=.5-e.clientY/innerHeight});
+var rm=matchMedia('(prefers-reduced-motion:reduce)').matches,run=true,t0=performance.now();
+function draw(){var n=(performance.now()-t0)/1000;for(var i=0;i<cur.length;i++)cur[i]+=(tgt[i]-cur[i])*.06;
+  gl.uniform3f(uC1,cur[0],cur[1],cur[2]);gl.uniform3f(uC2,cur[3],cur[4],cur[5]);gl.uniform3f(uC3,cur[6],cur[7],cur[8]);gl.uniform3f(uC4,cur[9],cur[10],cur[11]);gl.uniform3f(uB,cur[12],cur[13],cur[14]);gl.uniform4f(uW,cur[15],cur[16],cur[17],cur[18]);gl.uniform1f(uK,cur[19]);mx+=(tx-mx)*.045;my+=(ty-my)*.035;var st=scrollY/(ch||innerHeight);if(!started){sc=st}else sc+=(st-sc)*.05;
+ gl.uniform2f(uR,w,hh);gl.uniform1f(uT,rm?3.:n);gl.uniform2f(uM,mx,my);gl.uniform1f(uS,sc);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ }
+var lastS=0;
+function loop(){if(!run)return;draw();requestAnimationFrame(loop)}
+bg.classList.remove('nogl');bg.classList.add('gl');draw();started=true;requestAnimationFrame(function(){bg.classList.add('on')});loop();
+document.addEventListener('visibilitychange',function(){run=!document.hidden;if(run)loop()});
+cv.addEventListener('webglcontextlost',function(e){e.preventDefault();run=false;bg.classList.remove('gl');bg.classList.add('nogl')});
+})();
+/* bg:end */
+(function(){var l=document.querySelector('nav .logo'),im=l&&l.querySelector('img');if(!im)return;var off=false;
+ l.setAttribute('role','button');l.setAttribute('aria-pressed','true');
+ l.addEventListener('click',function(e){e.preventDefault();off=!off;im.classList.remove('lo','li');void im.offsetWidth;im.classList.add(off?'lo':'li');l.setAttribute('aria-pressed',off?'false':'true');var th=off?'dark':'color';document.documentElement.setAttribute('data-theme',th);dispatchEvent(new CustomEvent('nx-theme',{detail:th}))})})();
+</script>
+<script>
+/* dvd:start — the top logo leaves its slot and bounces off the screen edges like a DVD screensaver; each bounce changes its colour */
+(function(){
+var l=document.querySelector('nav .logo'),im=l&&l.querySelector('img'),M=document.getElementById('logoM');
+if(!l||!im||!M||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+var PAL=[[1,1,1],[1,.2,.2],[.22,.45,1],[1,.55,.15],[.3,.9,.55]],ci=0,cur=PAL[0].slice(),to=PAL[0].slice(),ct=1;
+function paint2(c){M.setAttribute('values','0 0 0 0 '+c[0].toFixed(3)+'  0 0 0 0 '+c[1].toFixed(3)+'  0 0 0 0 '+c[2].toFixed(3)+'  0 0 0 1 0')}
+function recolor(){var n;do{n=Math.floor(Math.random()*PAL.length)}while(n===ci);ci=n;to=PAL[n].slice();ct=0}
+var x=0,y=0,vx=1,vy=.78,sp=0,h0=0,ratio=1,s0=1,ts=0,t=0,last=0,w=0,h=0;
+function start(){
+ var r=l.getBoundingClientRect();if(!r.width)return;
+ ratio=r.width/r.height;h0=r.height;
+ var sl=document.createElement('span');sl.style.cssText='display:block;flex:none;width:'+r.width+'px;height:'+r.height+'px';l.parentNode.insertBefore(sl,l);
+ document.body.appendChild(l);l.classList.add('dvd');
+ x=r.left;y=r.top;l.style.transform='translate3d('+x+'px,'+y+'px,0)';
+ var tw=Math.min(innerWidth*.6,Math.max(150,innerWidth*.2));ts=h0;                  /* keeps exactly its size from the menu, never resized */
+ sp=Math.max(110,Math.min(240,innerWidth*.12));var n=Math.hypot(vx,vy);vx/=n;vy/=n;
+ last=performance.now();t=0;requestAnimationFrame(tick)}
+function ease(u){return u<0?0:u>1?1:1-Math.pow(1-u,3)}
+function tick(now){
+ var dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+ h=h0+(ts-h0)*ease(t/1.4);im.style.height=h+'px';
+ var rr=l.getBoundingClientRect();w=rr.width||h*ratio;h=rr.height||h;     /* real rendered size */
+ /* the artwork has a little empty margin inside its image box: let the visible letters touch the edge */
+ var W=document.documentElement.clientWidth,H=innerHeight,hit=false,x0=-.0083*w,x1=W-w+.0112*w,y0=-.064*h,y1=H-h;
+ x+=vx*sp*dt;y+=vy*sp*dt;
+ if(x<=x0){x=x0;vx=Math.abs(vx);hit=true}else if(x>=x1){x=x1;vx=-Math.abs(vx);hit=true}
+ if(y<=y0){y=y0;vy=Math.abs(vy);hit=true}else if(y>=y1){y=y1;vy=-Math.abs(vy);hit=true}
+ if(hit&&t>1.4)recolor();
+ if(ct<1){ct=Math.min(1,ct+dt/.35);for(var i=0;i<3;i++)cur[i]+=(to[i]-cur[i])*(ct>=1?1:Math.min(1,dt/.12));paint2(cur)}
+ l.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)';
+ requestAnimationFrame(tick)}
+setTimeout(start,3000);
+})();
+/* dvd:end */
 </script>
 </body>
 </html>
