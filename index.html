@@ -2068,7 +2068,7 @@ function bindQ(p){gl.bindBuffer(gl.ARRAY_BUFFER,qB);var l=gl.getAttribLocation(p
 function offAttribs(){for(var i=0;i<6;i++)gl.disableVertexAttribArray(i)}
 
 /* ---------- render targets ---------- */
-var W=0,H=0,sceneFB=null,sceneTex,bl=[],msFB=null,msRB=null,msDB=null,dB=null;
+var W=0,H=0,sceneFB=null,sceneTex,bl=[],msFB=null,msRB=null,msDB=null,dB=null,failed=false,okShown=false;
 function mkTex(w,h){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
@@ -2078,8 +2078,10 @@ function makeTargets(){
  if(msFB){gl.deleteFramebuffer(msFB);gl.deleteRenderbuffer(msRB);gl.deleteRenderbuffer(msDB);msFB=null}
  if(dB){gl.deleteRenderbuffer(dB);dB=null}
  sceneTex=mkTex(W,H);sceneFB=mkFB(sceneTex);
- if(gl2){msRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,W,H);msDB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msDB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.DEPTH_COMPONENT16,W,H);msFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,msFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msRB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,msDB)}
- else{dB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,dB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dB)}
+ dB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,dB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dB);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)failed=true;
+ if(gl2){gl.getError();msRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,W,H);msDB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msDB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.DEPTH_COMPONENT16,W,H);msFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,msFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msRB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,msDB);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()){gl.deleteFramebuffer(msFB);gl.deleteRenderbuffer(msRB);gl.deleteRenderbuffer(msDB);msFB=null;msRB=msDB=null}}
  for(var i=0;i<4;i++){var w=Math.max(8,W>>(i+1)),h=Math.max(8,H>>(i+1)),a=mkTex(w,h),b=mkTex(w,h);bl.push({w:w,h:h,a:a,b:b,fa:mkFB(a),fb:mkFB(b)})}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 
@@ -2099,12 +2101,13 @@ function m3(m){return[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]]}
 var yaw=0,pitch=0,extraP=0,dragP=0,extraV=0,drag=false,lx=0,ly=0,lt=0,dragYaw=0,hx=0,hy=0,hxs=0,hys=0;
 var vis=false,raf=0,last=0,t0=0,started=false,ratio=1.1,xr=null,scrolling=false,sk=false,sTo=0;
 function resize(){
- var b=xl.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),mult=dpr>=1.5?1:2;
- var dw=Math.max(2,Math.round((b.width+300)*dpr)),dh=Math.max(2,Math.round((b.height+940)*dpr));
- while(dw*dh*mult*mult>4.4e6&&mult>1)mult=1;
- var w=dw*mult,h=dh*mult;
- cv.style.width=(dw/dpr)+'px';cv.style.height=(dh/dpr)+'px';ratio=(dw/dpr)/Math.max(1,b.width);xr=b;
+ var b=xl.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),coarse=matchMedia('(pointer:coarse)').matches,mx=coarse?40:150,my=coarse?90:330,mult=dpr>=1.5?1:2;
+ var dw=Math.max(2,Math.round((b.width+2*mx)*dpr)),dh=Math.max(2,Math.round((b.height+2*my)*dpr)),k=1,px=dw*dh*mult*mult;
+ if(px>4.4e6)k=Math.sqrt(4.4e6/px);
+ var w=Math.max(2,Math.round(dw*mult*k)),h=Math.max(2,Math.round(dh*mult*k));
+ cv.style.left=(-mx)+'px';cv.style.top=(-my)+'px';cv.style.width=(dw/dpr)+'px';cv.style.height=(dh/dpr)+'px';ratio=(dw/dpr)/Math.max(1,b.width);xr=b;
  if(w!==W||h!==H||!sceneFB){W=w;H=h;cv.width=W;cv.height=H;makeTargets()}}
+function giveUp(){vis=false;try{cv.remove()}catch(e){}xl.classList.remove('x3d')}
 function frame(now){
  raf=0;if(!vis)return;
  if(scrolling){sk=!sk;if(sk){raf=requestAnimationFrame(frame);return}}
@@ -2138,6 +2141,8 @@ function frame(now){
  var names=['uS','uB0','uB1','uB2','uB3'],texs=[sceneTex,bl[0].a,bl[1].a,bl[2].a,bl[3].a];
  for(var i2=0;i2<5;i2++){gl.activeTexture(gl.TEXTURE0+i2);gl.bindTexture(gl.TEXTURE_2D,texs[i2]);gl.uniform1i(pM.u[names[i2]],i2)}
  gl.uniform1f(pM.u.uBl,1.05);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.activeTexture(gl.TEXTURE0);
+ /* the original logo is hidden only once the 3D one has really been drawn without errors */
+ if(!okShown){if(failed||gl.getError()!==0){giveUp();return}okShown=true;xl.classList.add('x3d')}
  raf=requestAnimationFrame(frame)}
 
 /* drag / touch spins it; it keeps turning on its own */
@@ -2160,7 +2165,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)vis=f
 new ResizeObserver(resize).observe(xl);
 cv.addEventListener('webglcontextlost',function(e){e.preventDefault();vis=false;xl.classList.remove('x3d')});
 cv.addEventListener('webglcontextrestored',function(){location.reload()});
-xl.appendChild(cv);xl.classList.add('x3d');resize();
+xl.appendChild(cv);resize();
 
 })();
 /* x3d:end */
