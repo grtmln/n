@@ -216,7 +216,7 @@ cv.addEventListener('webglcontextlost',function(e){e.preventDefault();run=false;
 /* bg:end */
 (function(){var l=document.querySelector('nav .logo'),im=l&&l.querySelector('img');if(!im)return;var off=false;
  l.setAttribute('role','button');l.setAttribute('aria-pressed','true');
- l.addEventListener('click',function(e){e.preventDefault();off=!off;im.classList.remove('lo','li');void im.offsetWidth;im.classList.add(off?'lo':'li');l.setAttribute('aria-pressed',off?'false':'true');var th=off?'dark':'color';document.documentElement.setAttribute('data-theme',th);dispatchEvent(new CustomEvent('nx-theme',{detail:th}))})})();
+ l.addEventListener('click',function(e){e.preventDefault();im.style.animation='';im.style.opacity='';off=!off;im.classList.remove('lo','li');void im.offsetWidth;im.classList.add(off?'lo':'li');l.setAttribute('aria-pressed',off?'false':'true');var th=off?'dark':'color';document.documentElement.setAttribute('data-theme',th);dispatchEvent(new CustomEvent('nx-theme',{detail:th}))})})();
 </script>
 <script>
 /* dvd:start — the top logo leaves its slot and bounces off the screen edges like a DVD screensaver; each bounce changes its colour */
@@ -231,6 +231,7 @@ function start(){
  var r=l.getBoundingClientRect();if(!r.width)return;
  ratio=r.width/r.height;h0=r.height;
  var sl=document.createElement('span');sl.style.cssText='display:block;flex:none;width:'+r.width+'px;height:'+r.height+'px';l.parentNode.insertBefore(sl,l);
+ var op=getComputedStyle(im).opacity;im.style.animation='none';im.style.opacity=op;   /* reparenting would replay the flicker */
  document.body.appendChild(l);l.classList.add('dvd');
  x=r.left;y=r.top;l.style.transform='translate3d('+x+'px,'+y+'px,0)';
  var tw=Math.min(innerWidth*.6,Math.max(150,innerWidth*.2));ts=h0;                  /* keeps exactly its size from the menu, never resized */
