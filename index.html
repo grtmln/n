@@ -401,6 +401,7 @@ radial-gradient(40% 58% at 16% 80%,color-mix(in srgb,var(--c1) 70%,transparent) 
 
 @media (prefers-reduced-motion:reduce){.slot::before,.slot::after,.slot-tag b{animation:none}}
 .xlogo{touch-action:pan-y}
+.xsec{overflow-x:clip}
 .xlogo .x3d-c{position:absolute;left:-150px;top:-470px;display:block;pointer-events:none}
 .xlogo.x3d .xl-base,.xlogo.x3d .xl-x{visibility:hidden}
 </style>
@@ -2102,6 +2103,7 @@ var yaw=0,pitch=0,extraP=0,dragP=0,extraV=0,drag=false,lx=0,ly=0,lt=0,dragYaw=0,
 var vis=false,raf=0,last=0,t0=0,started=false,ratio=1.1,xr=null,scrolling=false,sk=false,sTo=0;
 function resize(){
  var b=xl.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),coarse=matchMedia('(pointer:coarse)').matches,mx=coarse?40:150,my=coarse?90:330,mult=dpr>=1.5?1:2;
+ mx=Math.max(0,Math.min(mx,b.left,document.documentElement.clientWidth-b.right));
  var dw=Math.max(2,Math.round((b.width+2*mx)*dpr)),dh=Math.max(2,Math.round((b.height+2*my)*dpr)),k=1,px=dw*dh*mult*mult;
  if(px>4.4e6)k=Math.sqrt(4.4e6/px);
  var w=Math.max(2,Math.round(dw*mult*k)),h=Math.max(2,Math.round(dh*mult*k));
