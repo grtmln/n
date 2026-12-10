@@ -425,6 +425,29 @@ section.sg{text-align:center;padding-top:10vh;padding-bottom:12vh;scroll-margin-
 /* one size and colour for the small texts in the last two sections */
 .contact .lego-note{font-family:var(--f-mono);line-height:1.5;letter-spacing:normal}
 .contact .lego-note,.contact .cf-tg,.sg .sg-lead{font-size:clamp(14px,1.35vw,16px);color:color-mix(in srgb,var(--fg) 88%,transparent)}
+/* let's meet: toggle button, address line and a borderless map whose background is the page itself */
+.meet-tg{margin-top:24px}
+.meet-t{margin:22px auto 0;text-wrap:balance;font-family:var(--f-mono);font-size:clamp(14px,1.35vw,16px);line-height:1.5;color:color-mix(in srgb,var(--fg) 88%,transparent)}
+.meet-t a{color:var(--fg);text-decoration:none;transition:opacity .3s}
+.meet-t a:hover{opacity:.7}
+.meet-map{position:relative;max-width:640px;margin:26px auto 0;aspect-ratio:16/10}
+@media (max-width:560px){.meet-map{aspect-ratio:4/3}.meet-map .meet-gl{--f:30px}}
+.meet-map .meet-gl{--f:46px;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease;background:rgb(var(--ink) / .04);-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--f),#000 calc(100% - var(--f)),transparent),linear-gradient(180deg,transparent,#000 var(--f),#000 calc(100% - var(--f)),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--f),#000 calc(100% - var(--f)),transparent),linear-gradient(180deg,transparent,#000 var(--f),#000 calc(100% - var(--f)),transparent);mask-composite:intersect}
+.meet-map .meet-gl.on{opacity:1}
+.meet-gl canvas{outline:0}
+@media (hover:hover) and (pointer:fine){.meet-gl .maplibregl-canvas-container,.meet-gl .maplibregl-canvas{cursor:none!important}}
+.meet-pin{--w:clamp(92px,18vw,120px);display:flex;align-items:center;justify-content:center;width:var(--w);pointer-events:none}
+.meet-pin img{position:relative;z-index:1;display:block;width:100%;height:auto;filter:drop-shadow(0 0 8px rgba(0,0,0,.4))}
+.meet-pin b,.meet-pin i{position:absolute;left:50%;top:50%;width:calc(var(--w) * .8);height:calc(var(--w) * .8);margin:calc(var(--w) * -.4) 0 0 calc(var(--w) * -.4);border-radius:50%;opacity:0;animation:meetPing 2.8s ease-out infinite}
+.meet-pin b{background:rgb(var(--ink) / .18)}
+.meet-pin i{border:1px solid rgb(var(--ink) / .75);animation-delay:1.4s}
+@keyframes meetPing{from{transform:scale(.2);opacity:.9}to{transform:scale(2.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.meet-pin b,.meet-pin i{animation:none;opacity:.35;transform:scale(1.2)}}
+.meet-go{position:absolute;right:14px;bottom:14px;z-index:2;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-family:var(--f-mono);font-size:12px;text-transform:lowercase;color:var(--fg);text-decoration:none;transition:background .3s}
+.meet-go:hover{background:color-mix(in srgb,var(--bg) 40%,transparent)}
+.meet-map.fail{aspect-ratio:auto;text-align:center}
+.meet-map.fail .meet-gl{display:none}
+.meet-map.fail .meet-go{position:static;display:inline-block}
 </style>
 </head>
 <body>
@@ -567,6 +590,14 @@ section.sg{text-align:center;padding-top:10vh;padding-bottom:12vh;scroll-margin-
 <input type="hidden" name="_captcha" value="false">
 <div class="cf-foot"><button type="submit" class="cf-send"><span>send</span></button><p class="cf-status" id="cf-status" role="status" aria-live="polite"></p></div>
 </form>
+</div></div>
+<button type="button" class="work-tg cf-tg meet-tg rv" id="mttg" aria-expanded="false" aria-controls="mtbody"><svg class="cf-leaf" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21.5s6.5-5.9 6.5-11a6.5 6.5 0 1 0-13 0c0 5.1 6.5 11 6.5 11z"/><circle cx="12" cy="10.5" r="2.4" opacity=".55"/></svg><span class="work-tg-t">let's meet</span></button>
+<div class="work-body" id="mtbody"><div class="work-in">
+<p class="meet-t">we're heartquartered in our minds<br>and at the address: <a href="https://www.google.com/maps/search/?api=1&amp;query=Vajnorsk%C3%A1%2032%2C%20Bratislava%2C%20Slovakia" target="_blank" rel="noopener">Vajnorská 32, Bratislava, Slovakia</a></p>
+<div class="meet-map" id="meet-map">
+<div class="meet-gl" id="meet-gl" role="img" aria-label="Map: Vajnorská 32, Bratislava"></div>
+<a class="meet-go" href="https://www.google.com/maps/search/?api=1&amp;query=Vajnorsk%C3%A1%2032%2C%20Bratislava%2C%20Slovakia" target="_blank" rel="noopener">open in maps</a>
+</div>
 </div></div>
 </section>
 <section class="sg" id="setup">
@@ -1843,6 +1874,72 @@ f.addEventListener('submit',function(e){e.preventDefault();
 (function(){var b=document.getElementById('cftg'),c=document.getElementById('cfbody');if(!b||!c)return;var t=b.querySelector('.work-tg-t');
 b.addEventListener('click',function(){var o=!c.classList.contains('open');c.classList.toggle('open',o);b.setAttribute('aria-expanded',o);t.textContent=o?'hide':'write to us';
  if(o)setTimeout(function(){var r=c.getBoundingClientRect();if(r.bottom>innerHeight)scrollBy({top:Math.min(r.bottom-innerHeight+40,r.top-90),behavior:'smooth'})},450)});})();
+</script>
+<script>
+(function(){var b=document.getElementById('mttg'),c=document.getElementById('mtbody');if(!b||!c)return;
+var t=b.querySelector('.work-tg-t'),box=document.getElementById('meet-map'),gl=document.getElementById('meet-gl'),st=0,map=null;
+var LL=[17.1318614,48.1618458],CDN='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/',FB='https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+function meetStyle(glyphs){
+ var Z=function(a,b,c){return ['interpolate',['exponential',1.5],['zoom'],10,a,16,b,19,c]};
+ var W='#ffffff';
+ var road=function(id,flt,w,op,min){var l={id:id,type:'line',source:'omt','source-layer':'transportation',filter:flt,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':W,'line-width':w,'line-opacity':op}};if(min)l.minzoom=min;return l};
+ var name=['coalesce',['get','name:latin'],['get','name']];
+ var halo={'text-color':W,'text-opacity':.88,'text-halo-color':'rgba(0,0,0,.38)','text-halo-width':1.1,'text-halo-blur':.6};
+ var NT=['!in','brunnel','tunnel'];
+ var HIDE=['Tehelné pole','Tehelne pole'];/* names of labels that should not be drawn */
+ var NH=['all',['!in','name'].concat(HIDE),['!in','name:latin'].concat(HIDE)];
+ return {version:8,
+  sources:{omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
+  glyphs:glyphs,
+  layers:[
+   {id:'water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':W,'fill-opacity':.07}},
+   {id:'waterway',type:'line',source:'omt','source-layer':'waterway',paint:{'line-color':W,'line-opacity':.16,'line-width':1}},
+   {id:'park',type:'fill',source:'omt','source-layer':'park',paint:{'fill-color':W,'fill-opacity':.045}},
+   {id:'building',type:'fill',source:'omt','source-layer':'building',minzoom:14,paint:{'fill-color':W,'fill-opacity':.055}},
+   {id:'building-edge',type:'line',source:'omt','source-layer':'building',minzoom:15,paint:{'line-color':W,'line-opacity':.2,'line-width':.6}},
+   {id:'rail',type:'line',source:'omt','source-layer':'transportation',minzoom:11,filter:['all',['==','class','rail'],NT],paint:{'line-color':W,'line-opacity':.32,'line-width':.8,'line-dasharray':[3,3]}},
+   {id:'path',type:'line',source:'omt','source-layer':'transportation',minzoom:14,filter:['in','class','path','track'],paint:{'line-color':W,'line-opacity':.3,'line-width':.7,'line-dasharray':[1.5,2]}},
+   {id:'tunnel',type:'line',source:'omt','source-layer':'transportation',minzoom:12,filter:['all',['==','brunnel','tunnel'],['in','class','motorway','trunk','primary','secondary','tertiary','minor']],paint:{'line-color':W,'line-opacity':.28,'line-width':Z(.5,1.6,5),'line-dasharray':[2,2]}},
+   road('service',['all',['==','class','service'],NT],Z(.1,.8,3),.28,15),
+   road('minor',['all',['==','class','minor'],NT],Z(.2,1.4,5),.42,13),
+   road('tertiary',['all',['==','class','tertiary'],NT],Z(.4,2.2,7.5),.55,11),
+   road('secondary',['all',['==','class','secondary'],NT],Z(.5,2.6,8.5),.65,10),
+   road('primary',['all',['==','class','primary'],NT],Z(.7,3.2,10),.78,8),
+   road('motorway',['all',['in','class','motorway','trunk'],NT],Z(1,4.2,12),.9,6),
+   {id:'road-name-major',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:12,filter:['all',['in','class','motorway','trunk','primary','secondary','tertiary'],NH],
+    layout:{'symbol-placement':'line','text-field':name,'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],12,9,16,12,19,15],'text-transform':'lowercase','text-letter-spacing':.04,'symbol-spacing':320,'text-max-angle':35},paint:halo},
+   {id:'road-name-minor',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14.5,filter:['all',['!in','class','motorway','trunk','primary','secondary','tertiary','rail','transit','ferry','aerialway'],NH],
+    layout:{'symbol-placement':'line','text-field':name,'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],14.5,9,17,11.5,19,14],'text-transform':'lowercase','text-letter-spacing':.04,'symbol-spacing':260,'text-max-angle':35},paint:halo},
+   {id:'place-small',type:'symbol',source:'omt','source-layer':'place',minzoom:11,filter:['all',['in','class','village','suburb','neighbourhood','quarter','hamlet'],NH],
+    layout:{'text-field':name,'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],11,11,16,15],'text-transform':'lowercase','text-letter-spacing':.08,'text-max-width':8},paint:halo},
+   {id:'place-city',type:'symbol',source:'omt','source-layer':'place',minzoom:4,filter:['all',['in','class','city','town'],NH],
+    layout:{'text-field':name,'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],4,12,14,22],'text-transform':'lowercase','text-letter-spacing':.04,'text-max-width':8},paint:halo}
+  ]};
+}
+
+function add(tag,a){return new Promise(function(ok,no){var n=document.createElement(tag);for(var k in a)n.setAttribute(k,a[k]);n.onload=ok;n.onerror=no;document.head.appendChild(n)})}
+function fail(){box.classList.add('fail')}
+/* the map (library + tiles) is only fetched the first time it is opened */
+function init(){if(st)return;st=1;
+ Promise.all([
+  add('link',{rel:'stylesheet',href:CDN+'maplibre-gl.css',integrity:'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK',crossorigin:'anonymous'}),
+  add('script',{src:CDN+'maplibre-gl.js',integrity:'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL',crossorigin:'anonymous'}),
+  fetch('https://tiles.openfreemap.org/styles/liberty').then(function(r){return r.json()}).then(function(j){return j.glyphs||FB}).catch(function(){return FB})
+ ]).then(function(r){
+  try{
+   map=new maplibregl.Map({container:gl,style:meetStyle(r[2]),center:LL,zoom:innerWidth<560?15.6:16.2,minZoom:12,maxZoom:18.5,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,attributionControl:false,cooperativeGestures:true,fadeDuration:150});
+   map.touchZoomRotate.disableRotation();
+   var m=document.createElement('div');m.className='meet-pin';var lg=document.querySelector('nav .logo img');
+   m.appendChild(document.createElement('b'));m.appendChild(document.createElement('i'));
+   if(lg&&lg.src){var im=new Image();im.alt='nuxnce';im.src=lg.src;m.appendChild(im)}
+   new maplibregl.Marker({element:m,anchor:'center'}).setLngLat(LL).addTo(map);
+   var tm=setTimeout(fail,12000);
+   map.on('load',function(){clearTimeout(tm);gl.classList.add('on')});
+  }catch(e){fail()}
+ }).catch(fail)}
+b.addEventListener('click',function(){var o=!c.classList.contains('open');c.classList.toggle('open',o);b.setAttribute('aria-expanded',o);t.textContent=o?'hide':"let's meet";
+ if(o){init();setTimeout(function(){if(map)map.resize()},950);
+  setTimeout(function(){var top=c.getBoundingClientRect().top,bot=top+c.firstElementChild.scrollHeight;if(bot>innerHeight)scrollBy({top:Math.min(bot-innerHeight+40,top-90),behavior:'smooth'})},450)}});})();
 </script>
 <script>
 /* bg:start — one continuous colour field instead of separate blobs: no edges, no layers, dithered */
