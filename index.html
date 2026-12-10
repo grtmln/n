@@ -457,6 +457,12 @@ section.sg{text-align:center;padding-top:10vh;padding-bottom:12vh;scroll-margin-
 /* email: gently fades on hover */
 .contact a.mail{transition:opacity .4s ease}
 @media (hover:hover){.contact a.mail:hover{opacity:.62}}
+/* big, faint numbers behind the last two sections (1 level with the email, 2 level with "enter slayground").
+   Plain SVG backgrounds: no isolation / z-index / big text layers, so they cannot slow the heading blur down. */
+.contact .lego-note,section.sg{position:relative}
+.contact .lego-note::before,section.sg::before{content:"";position:absolute;pointer-events:none;--nh:clamp(130px,22vw,300px);height:var(--nh);background-repeat:no-repeat;background-size:100% 100%}
+.contact .lego-note::before{width:calc(var(--nh) * 0.886);left:calc(50% - min(50vw,640px));top:calc(50% + 84px);transform:translateY(-50%);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 434 490'%3E%3Cpath fill='%23fff' fill-opacity='.06' d='M0 190V0H434V490H194V190Z'/%3E%3C/svg%3E")}
+section.sg::before{width:calc(var(--nh) * 1.838);right:0;bottom:calc(12vh - 6px);transform:translateY(50%);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 928 505'%3E%3Cpath fill='%23fff' fill-opacity='.06' d='M468 355 357 369 927 350V505H37V380Q196 352 316 329.5Q436 307 515.5 287.5Q595 268 635 248.5Q675 229 675 206Q675 190 658 182.5Q641 175 596.5 172Q552 169 469 169Q363 169 309 185.5Q255 202 250 237H0Q0 163 54 110Q108 57 214.5 28.5Q321 0 478 0Q571 0 652.5 7.5Q734 15 796 34Q858 53 893 86.5Q928 120 928 172Q928 218 894 248Q860 278 798 297Q736 316 652 329Q568 342 468 355Z'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -650,6 +656,7 @@ document.querySelectorAll('[data-focus]').forEach(function(el){
 var mx=innerWidth/2,my=innerHeight/2,tx=mx,ty=my,touch=false;
 addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;touch=false});
 var bl=document.querySelectorAll('.blob'),k=[.03,.05,.02,.04],t0=0;
+var HNq=matchMedia('(hover:none)'),HN=HNq.matches;HNq.addEventListener&&HNq.addEventListener('change',function(){HN=HNq.matches});
 function loop(t){
   mx+=(tx-mx)*.06;my+=(ty-my)*.06;
   var dx=mx-innerWidth/2,dy=my-innerHeight/2,s=t/4000;
@@ -662,9 +669,9 @@ function loop(t){
     if(r.bottom<0||r.top>innerHeight){return}
     var d=Math.hypot(mx-(r.left+r.width/2),my-(r.top+r.height/2));
     var b=Math.min(14,Math.max(0,(d-60)/45));
-    if(matchMedia("(hover:none)").matches)b=0;
+    if(HN)b=0;
     if(t<1800)b=Math.max(b,14*(1-t/1800)); // intro: blur → focus
-    w.style.filter='blur('+b.toFixed(1)+'px)';
+    var v='blur('+b.toFixed(1)+'px)';if(w._v!==v){w._v=v;w.style.filter=v}
   });
   requestAnimationFrame(loop);
 }
