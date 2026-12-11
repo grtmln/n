@@ -2388,8 +2388,8 @@ else if(kind==='kick'){h=hopsOf([.2,.065,.018]);ease=function(k){return Math.pow
 else if(kind==='roll'){h={hs:[],T:2.1};ease=function(k){return k*k}}
 else{var y0=Math.min(6,(r.top+D*1.2)/D);h=hopsOf([y0,.7,.38,.2,.1,.045,.016]);x0=side*D*(.15+Math.random()*.3);ease=function(k){return k}}
 return{hs:h.hs,T:h.T,x0:x0,ease:ease}}
-function enter(dt){var D=an.clientWidth;if(!it){P=planIn(an.getBoundingClientRect(),D);an.classList.remove('wait')}
-it+=dt;if(it>=P.T+.12){intro=false;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});return}
+function enter(dt){var D=an.clientWidth;if(!P){P=planIn(an.getBoundingClientRect(),D);an.classList.remove('wait')}
+it+=Math.max(0,dt);if(it>=P.T+.12){intro=false;P=null;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});return}
 var hp=hopState(P.hs,it),y=hp.y,q=hp.q,k=Math.max(0,1-it/P.T),x=P.x0*P.ease(k);roll=-x/(D*.49);
 cv.style.transform='translate('+x+'px,'+(-y*D)+'px) scale('+(1+q*.8)+','+(1-q)+')';
 an.style.setProperty('--bx',x+'px');an.style.setProperty('--bs',String(1-Math.min(.5,y*.55)));an.style.setProperty('--bo',String(1-Math.min(.75,y*.8)))}
@@ -2453,13 +2453,13 @@ else if(kind==='shove'){p.T=1.1;p.f=function(s){return .3*s+.7*s*s}}
 else if(kind==='hops'){var h=hopsOf([.2,.15,.105,.07,.045,.028],true);p.hs=h.hs;p.T=h.T;p.f=function(s){return .15*s+.85*Math.pow(s,1.4)}}
 return p}
 function startExit(){var r=an.getBoundingClientRect();Q=planOut(r,an.clientWidth);xs=1;xt=0;drag=false;vx=vy=0;wake()}
-function leave(dt){xt+=dt;var D=an.clientWidth,s=Math.min(1,xt/Q.T),x=Q.xL*Q.f(s),hp=hopState(Q.hs,xt),y=hp.y,q=hp.q;roll=-x/(D*.49);
+function leave(dt){xt+=Math.max(0,dt);var D=an.clientWidth,s=Math.min(1,xt/Q.T),x=Q.xL*Q.f(s),hp=hopState(Q.hs,xt),y=hp.y,q=hp.q;roll=-x/(D*.49);
 cv.style.transform='translate('+x+'px,'+(-y*D)+'px) scale('+(1+q*.8)+','+(1-q)+')';
 an.style.setProperty('--bx',x+'px');an.style.setProperty('--bs',String(1-Math.min(.5,y*.55)));an.style.setProperty('--bo',String(1-Math.min(.75,y*.8)));if(s>=1)endExit()}
 function endExit(){if(!xs)return;xs=0;away=true;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});an.classList.add('wait')}
 if(!rm&&'IntersectionObserver' in window)addEventListener('scroll',function(){var y=scrollY,d=y-lY;lY=y;if(!ready||thrown)return;var r=an.getBoundingClientRect();
 if(!intro&&!xs&&!away&&d<-1&&r.top>innerHeight*.55){if(r.top>=innerHeight){away=true;cv.style.transform='';an.classList.add('wait')}else startExit()}
-else if(away&&d>1&&ratio()>=.45){away=false;intro=true;seen=true;it=0;roll=0;wake()}},{passive:true});
+else if(away&&d>1&&ratio()>=.45){away=false;intro=true;seen=true;it=0;roll=0;P=null;wake()}},{passive:true});
 /* "enter slayground": the ball is thrown at the viewer and fills the whole screen, then the link opens */
 var btn=document.querySelector('#setup a.work-tg');
 function restore(){if(!thrown)return;thrown=0;cv.style.cssText='';an.appendChild(cv);an.style.removeProperty('--bo');size();draw();wake()}
@@ -2468,7 +2468,7 @@ if(btn&&!rm)btn.addEventListener('click',function(e){
 if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||(btn.target&&btn.target!=='_self'))return;
 if(thrown){e.preventDefault();return}e.preventDefault();
 /* whatever the ball was doing (bouncing in, rolling away, hidden, not even built yet) - the throw always happens */
-function launch(){intro=false;seen=true;xs=0;away=false;roll=0;an.classList.remove('wait');['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});fling(btn.href)}
+function launch(){intro=false;P=null;seen=true;xs=0;away=false;roll=0;an.classList.remove('wait');['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});fling(btn.href)}
 if(ready)launch();else{start();var n=0,iv=setInterval(function(){if(ready){clearInterval(iv);launch()}else if(++n>30){clearInterval(iv);location.href=btn.href}},50)}});
 function fling(href){thrown=1;drag=false;vx=vy=0;
 var W=innerWidth,H=innerHeight,r=an.getBoundingClientRect(),bb=btn.getBoundingClientRect(),D=an.clientWidth,cx=r.left+r.width/2,cy=r.top+r.height/2;
