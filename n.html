@@ -183,7 +183,11 @@ var TH={
 };
 function flat(t){return t.c1.concat(t.c2,t.c3,t.c4,t.b,t.w,[t.k])}
 var tn=document.documentElement.getAttribute('data-theme');if(!TH[tn])tn='color';var cur=flat(TH[tn]),tgt=cur.slice();
-addEventListener('nx-theme',function(e){var n=e.detail;if(TH[n])tgt=flat(TH[n])});
+/* the colours drift on their own: every few seconds the four colour fields slowly melt into the next palette */
+var RD=[1,.13,.14],BL=[.12,.3,1],OR=[1,.5,.12],GR=[.24,.8,.5],MG=[.95,.2,.65],CY=[.1,.72,.95],VI=[.5,.25,1];
+var PAL=[[RD,BL,OR,GR],[MG,CY,VI,OR],[BL,GR,RD,VI],[OR,MG,CY,BL],[VI,RD,GR,CY]],pi=0,ease=.06;
+function palT(p){var t=TH.color;return flat({c1:p[0],c2:p[1],c3:p[2],c4:p[3],b:t.b,w:t.w,k:t.k})}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(function(){if(document.hidden)return;pi=(pi+1)%PAL.length;ease=.004;tgt=palT(PAL[pi])},9000);
 var uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T'),uM=gl.getUniformLocation(pr,'M'),uS=gl.getUniformLocation(pr,'Sc');
 var S=.5,w=0,hh=0;
 var cw=0,ch=0;
@@ -191,7 +195,7 @@ function size(){var W=cv.clientWidth||innerWidth,H=cv.clientHeight||innerHeight;
 var started=false;size();addEventListener('resize',size);
 var mx=0,my=0,tx=0,ty=0,sc=0;addEventListener('pointermove',function(e){tx=e.clientX/innerWidth-.5;ty=.5-e.clientY/innerHeight});
 var rm=matchMedia('(prefers-reduced-motion:reduce)').matches,run=true,t0=performance.now();
-function draw(){var n=(performance.now()-t0)/1000;for(var i=0;i<cur.length;i++)cur[i]+=(tgt[i]-cur[i])*.06;
+function draw(){var n=(performance.now()-t0)/1000;for(var i=0;i<cur.length;i++)cur[i]+=(tgt[i]-cur[i])*ease;
   gl.uniform3f(uC1,cur[0],cur[1],cur[2]);gl.uniform3f(uC2,cur[3],cur[4],cur[5]);gl.uniform3f(uC3,cur[6],cur[7],cur[8]);gl.uniform3f(uC4,cur[9],cur[10],cur[11]);gl.uniform3f(uB,cur[12],cur[13],cur[14]);gl.uniform4f(uW,cur[15],cur[16],cur[17],cur[18]);gl.uniform1f(uK,cur[19]);mx+=(tx-mx)*.045;my+=(ty-my)*.035;var st=scrollY/(ch||innerHeight);if(!started){sc=st}else sc+=(st-sc)*.05;
  gl.uniform2f(uR,w,hh);gl.uniform1f(uT,rm?3.:n);gl.uniform2f(uM,mx,my);gl.uniform1f(uS,sc);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  /* every half second read three pixels of the background behind the logo (for the logo's colour contrast) */
@@ -295,6 +299,7 @@ function bindQ(p){gl.bindBuffer(gl.ARRAY_BUFFER,qB);var l=gl.getAttribLocation(p
 function offAttribs(){for(var i=0;i<6;i++)gl.disableVertexAttribArray(i)}
 
 /* ---------- render targets ---------- */
+var DP=gl2?gl.DEPTH_COMPONENT24:gl.DEPTH_COMPONENT16;
 var W=0,H=0,sceneFB=null,sceneTex,bl=[],msFB=null,msRB=null,msDB=null,dB=null,failed=false,okShown=false;
 function mkTex(w,h){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -305,9 +310,9 @@ function makeTargets(){
  if(msFB){gl.deleteFramebuffer(msFB);gl.deleteRenderbuffer(msRB);gl.deleteRenderbuffer(msDB);msFB=null}
  if(dB){gl.deleteRenderbuffer(dB);dB=null}
  sceneTex=mkTex(W,H);sceneFB=mkFB(sceneTex);
- dB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,dB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dB);
+ dB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,dB);gl.renderbufferStorage(gl.RENDERBUFFER,DP,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dB);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)failed=true;
- if(gl2){gl.getError();msRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,W,H);msDB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msDB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.DEPTH_COMPONENT16,W,H);msFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,msFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msRB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,msDB);
+ if(gl2){gl.getError();msRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,W,H);msDB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,msDB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,DP,W,H);msFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,msFB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msRB);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,msDB);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()){gl.deleteFramebuffer(msFB);gl.deleteRenderbuffer(msRB);gl.deleteRenderbuffer(msDB);msFB=null;msRB=msDB=null}}
  for(var i=0;i<4;i++){var w=Math.max(8,W>>(i+1)),h=Math.max(8,H>>(i+1)),a=mkTex(w,h),b=mkTex(w,h);bl.push({w:w,h:h,a:a,b:b,fa:mkFB(a),fb:mkFB(b)})}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
@@ -328,8 +333,7 @@ function m3(m){return[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]]}
 var yaw=0,pitch=0,extraP=0,dragP=0,extraV=0,drag=false,lx=0,ly=0,lt=0,dragYaw=0,hx=0,hy=0,hxs=0,hys=0;
 var vis=false,raf=0,last=0,t0=0,started=false,ratio=1.1,xr=null,scrolling=false,sk=false,sTo=0;
 function resize(){
- var b=xl.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),coarse=matchMedia('(pointer:coarse)').matches,mx=coarse?40:150,my=coarse?90:330,mult=dpr>=1.5?1:2;
- mx=Math.max(0,Math.min(mx,b.left,document.documentElement.clientWidth-b.right));
+ var b=xl.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),coarse=matchMedia('(pointer:coarse)').matches,mx=coarse?70:150,my=coarse?200:330,mult=dpr>=1.5?1:2;
  var dw=Math.max(2,Math.round((b.width+2*mx)*dpr)),dh=Math.max(2,Math.round((b.height+2*my)*dpr)),k=1,px=dw*dh*mult*mult;
  if(px>4.4e6)k=Math.sqrt(4.4e6/px);
  var w=Math.max(2,Math.round(dw*mult*k)),h=Math.max(2,Math.round(dh*mult*k));
@@ -344,17 +348,17 @@ function frame(now){
   var fr=Math.round(yaw/6.283185307)*6.283185307,tg=fr+(RM?0:.32*Math.sin(t*.6));
   yaw+=(tg-yaw)*(1-Math.exp(-dt/.5))+extraV*dt;extraV*=Math.exp(-dt/1.2);
   var pt=0;
-  var pf=Math.round(pitch/6.283185307)*6.283185307;pitch+=(pf-pitch)*(1-Math.exp(-dt/1.8))+extraP*dt;extraP*=Math.exp(-dt/1.2)}
+  var pf=Math.round(pitch/6.283185307)*6.283185307;pitch+=(pf-pitch)*(1-Math.exp(-dt/.55))+extraP*dt;extraP*=Math.exp(-dt/.8)}
  hxs+=(hx-hxs)*(1-Math.exp(-dt/.45));hys+=(hy-hys)*(1-Math.exp(-dt/.45));
- var Rm=mulM(rotX(pitch+hys*.1),mulM(rotZ(0),rotY(yaw+hxs*.2)));
+ var Rr=mulM(rotX(pitch+hys*.1),mulM(rotZ(0),rotY(yaw+hxs*.2)));
  var asp=W/H,fov=.28;
  var d=3.52*ratio/(Math.tan(fov/2)*asp);
- var P=persp(fov,asp,.5,60),Vw=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-d,1],VP=mulM(P,Vw),cam=[0,0,d];
+ var P=persp(fov,asp,Math.max(.5,d-4.6),d+4.6),Vw=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-d,1],VP=mulM(P,Vw),cam=[0,0,d];
  gl.bindFramebuffer(gl.FRAMEBUFFER,msFB||sceneFB);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
- var rot=m3(Rm),xI=RM?1:.16+.84*neon(t);
+ var Rm=Rr,rot=m3(Rm),xI=RM?1:.16+.84*neon(t),fm=1;
  gl.useProgram(pT);gl.uniformMatrix4fv(pT.u.uM,false,Rm);gl.uniformMatrix3fv(pT.u.uR,false,rot);gl.uniformMatrix4fv(pT.u.uVP,false,VP);gl.uniform3fv(pT.u.uCam,cam);
- parts.forEach(function(pr){offAttribs();bind3(pT,pr.b);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pr.ix.b);gl.uniform1f(pT.u.uInt,pr.name==='X'?xI:1);gl.drawElements(gl.TRIANGLES,pr.ix.n,pr.ix.t,0)});
+ parts.forEach(function(pr){offAttribs();bind3(pT,pr.b);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pr.ix.b);gl.uniform1f(pT.u.uInt,(pr.name==='X'?xI:1)*fm);gl.drawElements(gl.TRIANGLES,pr.ix.n,pr.ix.t,0)});
  gl.disable(gl.DEPTH_TEST);
  if(msFB){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msFB);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,sceneFB);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST)}
  var src=sceneTex;
