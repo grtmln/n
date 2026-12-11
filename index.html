@@ -2393,18 +2393,20 @@ var d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];b=[b[0]-a[0]*d,b[1]-a[1]*d,b[2]-a[2]*d];l=Ma
 var c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];return[a[0],b[0],c[0],a[1],b[1],c[1],a[2],b[2],c[2]]}
 var I=[1,0,0,0,1,0,0,0,1],Rd=I.slice(),R0=rx(.16),vx=0,vy=0,tm=0,idleT=0;
 var vis=false,raf=0,last=0,ready=false,drag=false,lx=0,ly=0,lt=0,sx=0,sy=0,mv=0;
-function size(){var d=Math.min(2,window.devicePixelRatio||1),px=Math.max(64,Math.min(1500,Math.round(an.clientWidth*d)));if(cv.width!==px){cv.width=cv.height=px}gl.viewport(0,0,px,px);gl.uniform2f(uRes,px,px);gl.uniform1f(uRad,.49*px)}
+var xs=0,xt=0,xL=0,away=false,thrown=0,lY=scrollY; /* roll-away / throw state */
+function size(){if(thrown)return;var d=Math.min(2,window.devicePixelRatio||1),px=Math.max(64,Math.min(1500,Math.round(an.clientWidth*d)));if(cv.width!==px){cv.width=cv.height=px}gl.viewport(0,0,px,px);gl.uniform2f(uRes,px,px);gl.uniform1f(uRad,.49*px)}
 function draw(){var e=rm?0:1,Rt=mul(rx(e*.07*Math.sin(tm*.37)),ry(e*.24*Math.sin(tm*.5))),M=mul(rz(roll),mul(Rt,mul(Rd,R0))),u=[];
 for(var j=0;j<3;j++)for(var i=0;i<3;i++)u.push(M[i*3+j]);gl.uniformMatrix3fv(uR,false,u);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3)}
 function turn(ax,ay){Rd=orth(mul(mul(rx(ax),ry(ay)),Rd))}
 function loop(now){raf=0;if(!vis||!ready)return;var dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
 if(intro){if(!seen)return;enter(dt);if(intro){draw();raf=requestAnimationFrame(loop);return}}
+if(xs){leave(dt);if(xs){draw();raf=requestAnimationFrame(loop);return}}
 if(!drag){if(Math.abs(vx)+Math.abs(vy)>.01){turn(vx*dt,vy*dt);var k=Math.exp(-dt*1.6);vx*=k;vy*=k;idleT=now}
 else if(now-idleT>5000){var q=1-Math.exp(-dt*.6),m=Rd.map(function(v,i){return v+(I[i]-v)*q});Rd=orth(m)}}
 draw();if(!rm||drag||Math.abs(vx)+Math.abs(vy)>.01)raf=requestAnimationFrame(loop)}
 function wake(){if(vis&&ready&&!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
 addEventListener('resize',function(){size();wake()});
-an.addEventListener('pointerdown',function(e){if(e.button||intro)return;drag=true;mv=0;vx=vy=0;lx=sx=e.clientX;ly=sy=e.clientY;lt=performance.now();try{an.setPointerCapture(e.pointerId)}catch(_){}an.style.cursor='grabbing';wake()});
+an.addEventListener('pointerdown',function(e){if(e.button||intro||xs||away||thrown)return;drag=true;mv=0;vx=vy=0;lx=sx=e.clientX;ly=sy=e.clientY;lt=performance.now();try{an.setPointerCapture(e.pointerId)}catch(_){}an.style.cursor='grabbing';wake()});
 an.addEventListener('pointermove',function(e){if(!drag)return;var n=performance.now(),dt=Math.max(.008,(n-lt)/1000),ax=(e.clientY-ly)*.011,ay=(e.clientX-lx)*.011;mv=Math.max(mv,Math.hypot(e.clientX-sx,e.clientY-sy));
 turn(ax,ay);vx=Math.max(-10,Math.min(10,vx*.5+ax/dt*.5));vy=Math.max(-10,Math.min(10,vy*.5+ay/dt*.5));lx=e.clientX;ly=e.clientY;lt=n;idleT=n;if(rm)draw();wake()});
 function up(e){if(!drag)return;drag=false;an.style.cursor='';if(performance.now()-lt>90){vx=vy=0}idleT=performance.now();try{an.releasePointerCapture(e.pointerId)}catch(_){}wake()}
@@ -2427,11 +2429,42 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParamet
 var ex=gl.getExtension('EXT_texture_filter_anisotropic');if(ex)gl.texParameterf(gl.TEXTURE_2D,ex.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ex.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
 gl.uniform1i(uP,0);cb()}
 sg.onload=sg.onerror=one;sg.src=SG;if(need>1){im.addEventListener('load',one);im.addEventListener('error',one)}}
-if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;wake()},{rootMargin:'150px'}).observe(an);else vis=true;
+if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(!vis&&xs)endExit();wake()},{rootMargin:'150px'}).observe(an);else vis=true;
 var started=false;function start(){if(started)return;started=true;var go=function(){size();buildPrint(function(){ready=true;wake()})};
 if(document.fonts&&document.fonts.load){document.fonts.load('600 50px "Inter Tight"').then(go,go)}else go()}
 if('IntersectionObserver' in window){new IntersectionObserver(function(e,o){if(e[0].isIntersecting){o.disconnect();start()}},{rootMargin:'600px'}).observe(an)}else start();
 if(intro){an.classList.add('wait');new IntersectionObserver(function(e,o){if(e[0].intersectionRatio>=.45){o.disconnect();seen=true;wake()}},{threshold:.45}).observe(an)}
+
+/* scrolling back up: the ball rolls off to the right (accelerating like a ball that was nudged), it bounces back in when you scroll down again */
+function ratio(){var r=an.getBoundingClientRect(),h=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));return r.height?h/r.height:0}
+function startExit(){var r=an.getBoundingClientRect();xs=1;xt=0;drag=false;vx=vy=0;xL=innerWidth-r.left+an.clientWidth*.1;wake()}
+function leave(dt){xt+=dt;var D=an.clientWidth,s=Math.min(1,xt/1.7),x=xL*(.1*s+.9*s*s);roll=-x/(D*.49);
+cv.style.transform='translateX('+x+'px)';an.style.setProperty('--bx',x+'px');if(s>=1)endExit()}
+function endExit(){if(!xs)return;xs=0;away=true;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});an.classList.add('wait')}
+if(!rm&&'IntersectionObserver' in window)addEventListener('scroll',function(){var y=scrollY,d=y-lY;lY=y;if(!ready||thrown)return;var r=an.getBoundingClientRect();
+if(!intro&&!xs&&!away&&d<-1&&r.top>innerHeight*.55){if(r.top>=innerHeight){away=true;cv.style.transform='';an.classList.add('wait')}else startExit()}
+else if(away&&d>1&&ratio()>=.45){away=false;intro=true;seen=true;it=0;roll=0;wake()}},{passive:true});
+/* "enter slayground": the ball is thrown at the viewer and fills the whole screen, then the link opens */
+var btn=document.querySelector('#setup a.work-tg');
+function restore(){if(!thrown)return;thrown=0;cv.style.cssText='';an.appendChild(cv);an.style.removeProperty('--bo');size();draw();wake()}
+addEventListener('pageshow',function(e){if(e.persisted)restore()});
+if(btn&&!rm)btn.addEventListener('click',function(e){
+if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||(btn.target&&btn.target!=='_self'))return;
+if(!ready||intro||xs||away||thrown)return;e.preventDefault();fling(btn.href)});
+function fling(href){thrown=1;drag=false;vx=vy=0;
+var W=innerWidth,H=innerHeight,r=an.getBoundingClientRect(),bb=btn.getBoundingClientRect(),D=an.clientWidth,cx=r.left+r.width/2,cy=r.top+r.height/2;
+if(ratio()<.35){cx=bb.left+bb.width/2;cy=bb.top+bb.height/2} /* ball out of sight: it is thrown from the button */
+var S=Math.hypot(W,H)*.53/(.49*D),px=1280,A=140,T=780,t0=performance.now(),lt2=t0,done=false;
+cv.style.cssText='position:fixed;left:'+(cx-D/2)+'px;top:'+(cy-D/2)+'px;width:'+D+'px;height:'+D+'px;margin:0;z-index:99;pointer-events:none;transform-origin:50% 50%;will-change:transform';
+document.body.appendChild(cv);cv.width=cv.height=px;gl.viewport(0,0,px,px);gl.uniform2f(uRes,px,px);gl.uniform1f(uRad,.49*px);draw();
+function nav(){if(done)return;done=true;location.href=href}
+setTimeout(nav,A+T+600);
+(function step(now){var t=now-t0,dt=Math.min(.05,(now-lt2)/1000),sc,x=cx,y=cy,u=0;lt2=now;
+if(t<A){sc=1-.08*Math.sin(t/A*Math.PI/2)} /* wind-up: pulls back a little */
+else{u=Math.min(1,(t-A)/T);var p=u*u;sc=.92/(1-p*(1-.92/S));x=cx+(W/2-cx)*p;y=cy+(H/2-cy)*p-Math.sin(u*Math.PI)*H*.07}
+turn(dt*(1+u*3),dt*(3+u*10));draw();
+cv.style.transform='translate('+(x-cx)+'px,'+(y-cy)+'px) scale('+sc+')';an.style.setProperty('--bo',String(Math.max(0,1-t/160)));
+if(u>=1)setTimeout(nav,60);else requestAnimationFrame(step)})(t0)}
 })();
 </script>
 </body>
