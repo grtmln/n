@@ -2450,7 +2450,10 @@ function restore(){if(!thrown)return;thrown=0;cv.style.cssText='';an.appendChild
 addEventListener('pageshow',function(e){if(e.persisted)restore()});
 if(btn&&!rm)btn.addEventListener('click',function(e){
 if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||(btn.target&&btn.target!=='_self'))return;
-if(!ready||intro||xs||away||thrown)return;e.preventDefault();fling(btn.href)});
+if(thrown){e.preventDefault();return}e.preventDefault();
+/* whatever the ball was doing (bouncing in, rolling away, hidden, not even built yet) - the throw always happens */
+function launch(){intro=false;seen=true;xs=0;away=false;roll=0;an.classList.remove('wait');['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});fling(btn.href)}
+if(ready)launch();else{start();var n=0,iv=setInterval(function(){if(ready){clearInterval(iv);launch()}else if(++n>30){clearInterval(iv);location.href=btn.href}},50)}});
 function fling(href){thrown=1;drag=false;vx=vy=0;
 var W=innerWidth,H=innerHeight,r=an.getBoundingClientRect(),bb=btn.getBoundingClientRect(),D=an.clientWidth,cx=r.left+r.width/2,cy=r.top+r.height/2;
 if(ratio()<.35){cx=bb.left+bb.width/2;cy=bb.top+bb.height/2} /* ball out of sight: it is thrown from the button */
@@ -2458,7 +2461,7 @@ var S=Math.hypot(W,H)*.53/(.49*D),px=1280,A=140,T=780,t0=performance.now(),lt2=t
 cv.style.cssText='position:fixed;left:'+(cx-D/2)+'px;top:'+(cy-D/2)+'px;width:'+D+'px;height:'+D+'px;margin:0;z-index:99;pointer-events:none;transform-origin:50% 50%;will-change:transform';
 document.body.appendChild(cv);cv.width=cv.height=px;gl.viewport(0,0,px,px);gl.uniform2f(uRes,px,px);gl.uniform1f(uRad,.49*px);draw();
 function nav(){if(done)return;done=true;location.href=href}
-setTimeout(nav,A+T+600);
+setTimeout(nav,A+T+600);setTimeout(restore,7000);
 (function step(now){var t=now-t0,dt=Math.min(.05,(now-lt2)/1000),sc,x=cx,y=cy,u=0;lt2=now;
 if(t<A){sc=1-.08*Math.sin(t/A*Math.PI/2)} /* wind-up: pulls back a little */
 else{u=Math.min(1,(t-A)/T);var p=u*u;sc=.92/(1-p*(1-.92/S));x=cx+(W/2-cx)*p;y=cy+(H/2-cy)*p-Math.sin(u*Math.PI)*H*.07}
