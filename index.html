@@ -2373,14 +2373,24 @@ var bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRA
 var al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
 var uRes=gl.getUniformLocation(pr,'uRes'),uRad=gl.getUniformLocation(pr,'uRad'),uR=gl.getUniformLocation(pr,'uR'),uP=gl.getUniformLocation(pr,'uP');
 gl.clearColor(0,0,0,0);
-/* entrance: one fall and shrinking bounces, rolling in from the left */
-var intro=!rm&&'IntersectionObserver' in window,seen=false,it=0,x0=0,roll=0,G=9,H=[.8,.46,.25,.125,.055,.018],hops=[],TT=0;
-H.forEach(function(h,i){var f=Math.sqrt(2*h/G),d=i?2*f:f;hops.push({s:TT,d:d,h:h,up:!!i,v:G*f});TT+=d});
-function enter(dt){var D=an.clientWidth;if(!it){var r=an.getBoundingClientRect();x0=-(r.left+D*1.1);an.classList.remove('wait')}
-it+=dt;if(it>=TT+.12){intro=false;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});return}
-var y=0,q=0;hops.forEach(function(o){var u=it-o.s;if(u>=0&&u<o.d){y=o.up?G*u*(o.d-u)/2:o.h-G*u*u/2}
-var c=it-(o.s+o.d);if(c>=-.03&&c<.09)q=Math.max(q,Math.sin((c+.03)/.12*Math.PI)*.09*Math.max(0,o.v/hops[0].v-.5)*2)});
-var k=Math.max(0,1-it/TT),x=x0*Math.pow(k,1.6);roll=-x/(D*.49);
+/* entrance + exit: several natural variants (bounce-in, soft hops, kicked in, rolled in, dropped from above / pushed, lazy, shoved, hopping off),
+   each from the left or the right, picked at random and never the same one twice in a row */
+var intro=!rm&&'IntersectionObserver' in window,seen=false,it=0,roll=0,G=9,lastIn='',lastOut='',P=null,Q=null;
+function pick(list,last){var l=list.filter(function(n){return n!==last});return l[Math.floor(Math.random()*l.length)]}
+function hopsOf(Hs,allUp){var hs=[],T=0;Hs.forEach(function(h,i){var f=Math.sqrt(2*h/G),d=(i||allUp)?2*f:f;hs.push({s:T,d:d,h:h,up:!!(i||allUp),v:G*f});T+=d});return{hs:hs,T:T}}
+/* height above the floor (in ball diameters) and landing squash at time t of a list of hops */
+function hopState(hs,t){var y=0,q=0;hs.forEach(function(o){var u=t-o.s;if(u>=0&&u<o.d){y=o.up?G*u*(o.d-u)/2:o.h-G*u*u/2}
+var c=t-(o.s+o.d);if(c>=-.03&&c<.09)q=Math.max(q,Math.sin((c+.03)/.12*Math.PI)*.09*Math.max(0,Math.min(1,(o.v/3.79-.5)*2)))});return{y:y,q:q}}
+function planIn(r,D){var kind=pick(['bounce','soft','kick','roll','drop'],lastIn),side=Math.random()<.5?-1:1,h,T=0,ease,x0=side<0?-(r.left+D*1.1):innerWidth-r.left+D*.1;lastIn=kind;
+if(kind==='bounce'){h=hopsOf([.8,.46,.25,.125,.055,.018]);ease=function(k){return Math.pow(k,1.6)}}
+else if(kind==='soft'){h=hopsOf([.36,.15,.06,.02]);ease=function(k){return Math.pow(k,1.35)}}
+else if(kind==='kick'){h=hopsOf([.2,.065,.018]);ease=function(k){return Math.pow(k,1.9)}}
+else if(kind==='roll'){h={hs:[],T:2.1};ease=function(k){return k*k}}
+else{var y0=Math.min(6,(r.top+D*1.2)/D);h=hopsOf([y0,.7,.38,.2,.1,.045,.016]);x0=side*D*(.15+Math.random()*.3);ease=function(k){return k}}
+return{hs:h.hs,T:h.T,x0:x0,ease:ease}}
+function enter(dt){var D=an.clientWidth;if(!it){P=planIn(an.getBoundingClientRect(),D);an.classList.remove('wait')}
+it+=dt;if(it>=P.T+.12){intro=false;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});return}
+var hp=hopState(P.hs,it),y=hp.y,q=hp.q,k=Math.max(0,1-it/P.T),x=P.x0*P.ease(k);roll=-x/(D*.49);
 cv.style.transform='translate('+x+'px,'+(-y*D)+'px) scale('+(1+q*.8)+','+(1-q)+')';
 an.style.setProperty('--bx',x+'px');an.style.setProperty('--bs',String(1-Math.min(.5,y*.55)));an.style.setProperty('--bo',String(1-Math.min(.75,y*.8)))}
 function rz(t){var c=Math.cos(t),s=Math.sin(t);return[c,-s,0,s,c,0,0,0,1]}
@@ -2437,9 +2447,15 @@ if(intro){an.classList.add('wait');new IntersectionObserver(function(e,o){if(e[0
 
 /* scrolling back up: the ball rolls off to the right (accelerating like a ball that was nudged), it bounces back in when you scroll down again */
 function ratio(){var r=an.getBoundingClientRect(),h=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));return r.height?h/r.height:0}
-function startExit(){var r=an.getBoundingClientRect();xs=1;xt=0;drag=false;vx=vy=0;xL=innerWidth-r.left+an.clientWidth*.1;wake()}
-function leave(dt){xt+=dt;var D=an.clientWidth,s=Math.min(1,xt/1.7),x=xL*(.1*s+.9*s*s);roll=-x/(D*.49);
-cv.style.transform='translateX('+x+'px)';an.style.setProperty('--bx',x+'px');if(s>=1)endExit()}
+function planOut(r,D){var kind=pick(['push','lazy','shove','hops'],lastOut),side=Math.random()<.5?-1:1,xL=side>0?innerWidth-r.left+D*.1:-(r.left+D*1.1),p={xL:xL,hs:[],T:1.7,f:function(s){return .1*s+.9*s*s}};lastOut=kind;
+if(kind==='lazy'){p.T=2.4;p.f=function(s){return .04*s+.96*Math.pow(s,2.6)}}
+else if(kind==='shove'){p.T=1.1;p.f=function(s){return .3*s+.7*s*s}}
+else if(kind==='hops'){var h=hopsOf([.2,.15,.105,.07,.045,.028],true);p.hs=h.hs;p.T=h.T;p.f=function(s){return .15*s+.85*Math.pow(s,1.4)}}
+return p}
+function startExit(){var r=an.getBoundingClientRect();Q=planOut(r,an.clientWidth);xs=1;xt=0;drag=false;vx=vy=0;wake()}
+function leave(dt){xt+=dt;var D=an.clientWidth,s=Math.min(1,xt/Q.T),x=Q.xL*Q.f(s),hp=hopState(Q.hs,xt),y=hp.y,q=hp.q;roll=-x/(D*.49);
+cv.style.transform='translate('+x+'px,'+(-y*D)+'px) scale('+(1+q*.8)+','+(1-q)+')';
+an.style.setProperty('--bx',x+'px');an.style.setProperty('--bs',String(1-Math.min(.5,y*.55)));an.style.setProperty('--bo',String(1-Math.min(.75,y*.8)));if(s>=1)endExit()}
 function endExit(){if(!xs)return;xs=0;away=true;roll=0;cv.style.transform='';['--bx','--bs','--bo'].forEach(function(n){an.style.removeProperty(n)});an.classList.add('wait')}
 if(!rm&&'IntersectionObserver' in window)addEventListener('scroll',function(){var y=scrollY,d=y-lY;lY=y;if(!ready||thrown)return;var r=an.getBoundingClientRect();
 if(!intro&&!xs&&!away&&d<-1&&r.top>innerHeight*.55){if(r.top>=innerHeight){away=true;cv.style.transform='';an.classList.add('wait')}else startExit()}
