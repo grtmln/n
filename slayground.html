@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" data-theme="color">
 <head>
@@ -1209,7 +1208,8 @@ function render(){
     else s.node.setAttribute('d',part(s.polys,p).map(path).join('')||'M0 0')});
   zones.forEach(function(z,i){
     var p=tm===null?1:ease((tm-2.75-.18*i)/.85),fill=tm===null?1:ease((tm-3.35-.18*i)/.55);
-    if(p>=1)z.out.setAttribute('d',path(z.a));
+    /* stay an outline until the dark fill is fully in, otherwise the button flashes white */
+    if(p>=1&&fill>=1)z.out.setAttribute('d',path(z.a));
     else{if(!z.ring)z.ring=dense(z.a,z.b);var k=Math.ceil(p*z.ring[0].length);z.out.setAttribute('d',k>1?path(z.ring[0].slice(0,k).concat(z.ring[1].slice(0,k).reverse())):'M0 0')}
     z.inn.setAttribute('d',path(z.b));z.inn.style.opacity=fill;z.tg.style.opacity=fill;
     var c=pr(z.cx,z.cy),l=pr(z.cx-1,z.cy),r=pr(z.cx+1,z.cy),t=pr(z.cx,z.cy-1),b=pr(z.cx,z.cy+1);
@@ -1289,6 +1289,15 @@ setTimeout(go,2000);
 <style>
 /* keep the intro on its four lines */
 @media (min-width:821px){.over>.tl{max-width:none;white-space:nowrap}}
+</style>
+<style>
+/* top bar logo: same motion as the symbol on the court */
+.lsym .r1{animation:rdraw .8s cubic-bezier(.65,0,.35,1) .55s forwards}
+.lsym .r2{animation:roll2 .7s cubic-bezier(.65,0,.35,1) 1.3s forwards}
+.lsym .r3{animation:roll3 .9s cubic-bezier(.65,0,.35,1) 1.3s forwards}
+@keyframes roll2{from{opacity:1;transform:translateX(-41px)}to{opacity:1;transform:none}}
+@keyframes roll3{from{opacity:1;transform:translateX(-69px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lsym .r1,.lsym .r2,.lsym .r3{animation:none}}
 </style>
 </body>
 </html>
