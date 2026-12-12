@@ -1100,5 +1100,97 @@ resize();draw(reduce?3000:performance.now());
 })();
 </script>
 
+<!-- crisp floor: project the court as vectors instead of letting the browser stretch a 3D bitmap -->
+<style>
+.stage.flat{perspective:none}
+.stage.flat .floor{visibility:hidden}
+.flatsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.flatsvg .zn .out{fill:#f2f1ee;transition:fill .25s}.flatsvg .zn .in{fill:#09090d;transition:fill .25s}
+.flatsvg .zn text{text-rendering:geometricPrecision}
+.flatsvg .zn:hover path,.flatsvg .zn.on path,.flatsvg .zn:focus-visible path{fill:#ff8a1f}
+.stage.flat .hoop{left:0;top:0;width:0;height:0;margin:0;transform:none;transform-style:flat}
+.stage.flat .hoop svg{inset:auto;transform:none!important}
+</style>
+<script>
+(function(){
+var st=document.querySelector('.stage'),floor=st&&st.querySelector('.floor'),src=floor&&floor.querySelector('.fl'),hoop=floor&&floor.querySelector('.hoop');
+if(!src||!hoop)return;
+var NS='http://www.w3.org/2000/svg';
+function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e}
+
+/* 1. read the drawing once and turn every stroke into outlines, in floor units */
+function circle(c,r){var p=[],i,a;for(i=0;i<14;i++){a=-i/14*2*Math.PI;p.push([c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r])}return p}
+function outline(pts,hw){var L=[],R=[],i,n=pts.length;
+  for(i=0;i<n;i++){var a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty)||1,nx=-ty/l*hw,ny=tx/l*hw;
+    L.push([pts[i][0]+nx,pts[i][1]+ny]);R.push([pts[i][0]-nx,pts[i][1]-ny])}
+  return L.concat(R.reverse())}
+var tmp=el('path',{},src),shapes=[];
+[].forEach.call(src.querySelectorAll('path.ln,g.ln>circle,g[fill="none"]>path,g[fill="none"]>circle'),function(e){
+  var cs=getComputedStyle(e),hw=parseFloat(cs.strokeWidth)/2,op=parseFloat(cs.strokeOpacity),round=cs.strokeLinecap==='round';
+  var da=cs.strokeDasharray==='none'?null:cs.strokeDasharray.split(/[ ,]+/).map(parseFloat);
+  var clip=!!e.closest('[clip-path]'),polys=[];
+  var parts=e.tagName==='path'?e.getAttribute('d').split(/(?=M)/):[null];
+  parts.forEach(function(d){
+    var g=e;if(d){tmp.setAttribute('d',d);g=tmp}
+    var len=g.getTotalLength();if(!len)return;
+    function at(s){var q=g.getPointAtLength(s);return[q.x,q.y]}
+    function run(a,b){var n=Math.max(1,Math.ceil((b-a)/2)),i,p=[],seg=[];
+      for(i=0;i<=n;i++){var q=at(a+(b-a)*i/n);if(clip&&q[1]>448){if(seg.length>1)p.push(seg);seg=[]}else seg.push(q)}
+      if(seg.length>1)p.push(seg);
+      p.forEach(function(s){polys.push(outline(s,hw));if(round){polys.push(circle(s[0],hw));polys.push(circle(s[s.length-1],hw))}})}
+    if(da&&da[0]<1){for(var s=0;s<=len;s+=da[0]+da[1]){var c=at(s);if(!clip||c[1]<=448)polys.push(circle(c,hw))}}
+    else if(da){for(var t=0;t<len;t+=da[0]+da[1])run(t,Math.min(len,t+da[0]))}
+    else run(0,len);
+  });
+  shapes.push({polys:polys,op:op});
+});
+tmp.remove();
+
+/* 2. build the flat SVG */
+var svg=el('svg',{'class':'flatsvg',role:'group','aria-label':src.getAttribute('aria-label')});
+var defs=el('defs',{},svg),grad=el('linearGradient',{id:'flatg',gradientUnits:'userSpaceOnUse',x1:0,x2:0},defs);
+el('stop',{offset:0,'stop-color':'#0f0f14'},grad);el('stop',{offset:1,'stop-color':'#1b1b22'},grad);
+var ground=el('path',{fill:'url(#flatg)'},svg);
+shapes.forEach(function(s){s.node=el('path',{fill:'#f2f1ee','fill-opacity':s.op},svg)});
+function rrect(x,y,w,h,r){var p=[],C=[[x+w-r,y+r,-.5],[x+w-r,y+h-r,0],[x+r,y+h-r,.5],[x+r,y+r,1]];
+  C.forEach(function(c){for(var i=0;i<=12;i++){var a=(c[2]+i/24)*Math.PI;p.push([c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r])}});return p}
+var zones=[].map.call(src.querySelectorAll('.zn'),function(g){
+  var rc=g.querySelector('rect'),x=+rc.getAttribute('x'),y=+rc.getAttribute('y'),w=+rc.getAttribute('width'),h=+rc.getAttribute('height'),r=+rc.getAttribute('rx');
+  var text=g.querySelector('text');rc.remove();
+  var z={out:el('path',{'class':'out'}),inn:el('path',{'class':'in'}),text:text,tg:el('g',{}),
+    a:rrect(x-1,y-1,w+2,h+2,r+1),b:rrect(x+1,y+1,w-2,h-2,r-1),cx:+text.getAttribute('x'),cy:+text.getAttribute('y')};
+  text.setAttribute('x',0);text.setAttribute('y',0);
+  g.appendChild(z.out);g.appendChild(z.inn);z.tg.appendChild(text);g.appendChild(z.tg);svg.appendChild(g);
+  return z});
+st.insertBefore(svg,floor);st.appendChild(hoop);st.classList.add('flat');
+var hs=hoop.querySelectorAll('svg');
+
+/* 3. same camera as the CSS version: perspective .30W, floor tilted 78deg */
+var SIN=Math.sin(78*Math.PI/180),COS=Math.cos(78*Math.PI/180),last='',vis=true;
+function render(){
+  var sw=st.clientWidth,sh=st.clientHeight,W=floor.offsetWidth,o=(st.style.perspectiveOrigin||'50% 40%').split(' ');
+  var ox=parseFloat(o[0])/100*sw,oy=parseFloat(o[1])/100*sh;
+  var key=[sw,sh,W,ox.toFixed(1),oy.toFixed(1)].join();if(key===last||!W)return;last=key;
+  var P=.30*W,u=W/500,yb=sh+.02*W;
+  function pr(vx,vy){var d=(470-vy)*u,s=P/(P+d*SIN);return[ox+(sw/2+(vx-250)*u-ox)*s,oy+(yb-d*COS-oy)*s]}
+  function path(poly){var s='M',i,q;for(i=0;i<poly.length;i++){q=pr(poly[i][0],poly[i][1]);s+=(i?'L':'')+q[0].toFixed(2)+' '+q[1].toFixed(2)}return s+'Z'}
+  ground.setAttribute('d',path([[0,0],[500,0],[500,448],[0,448]]));
+  grad.setAttribute('y1',pr(250,0)[1]);grad.setAttribute('y2',pr(250,448)[1]);
+  shapes.forEach(function(s){s.node.setAttribute('d',s.polys.map(path).join(''))});
+  zones.forEach(function(z){
+    z.out.setAttribute('d',path(z.a));z.inn.setAttribute('d',path(z.b));
+    var c=pr(z.cx,z.cy),l=pr(z.cx-1,z.cy),r=pr(z.cx+1,z.cy),t=pr(z.cx,z.cy-1),b=pr(z.cx,z.cy+1);
+    z.tg.setAttribute('transform','matrix('+[(r[0]-l[0])/2,(r[1]-l[1])/2,(b[0]-t[0])/2,(b[1]-t[1])/2,c[0],c[1]].join(' ')+')')});
+  /* the hoop stands upright at the far end, so it only needs scale and position */
+  var m=matchMedia('(max-width:820px)').matches,hw=(m?.5:.3)*W,hh=(m?.75:.5)*W,far=.94*W;
+  [0,.05*W].forEach(function(dz,i){
+    var s=P/(P+far*SIN-dz),x=ox+(sw/2-hw/2-ox)*s,y=oy+(yb-far*COS-hh-oy)*s,n=hs[i].style;
+    n.left=x+'px';n.top=y+'px';n.width=hw*s+'px';n.height=hh*s+'px'});
+}
+if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(st);
+(function loop(){if(vis)render();requestAnimationFrame(loop)})();
+addEventListener('resize',render);
+})();
+</script>
 </body>
 </html>
