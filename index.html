@@ -2497,7 +2497,7 @@ if(u>=1)setTimeout(nav,60);else requestAnimationFrame(step)})(t0)}
 var btn=document.getElementById('legoSnow');if(!btn)return;
 var on=false,raf=0,last=0,eng=null,slow=matchMedia('(prefers-reduced-motion:reduce)').matches?.5:1;
 
-/* ===== real 3D bricks: the very same renderer (geometry, shader, embossed wordmark) as the two bricks above, with fewer polygons ===== */
+/* ===== real 3D bricks: the very same renderer (geometry, shader, embossed wordmark) as the two bricks above, at full detail (ribs, dimples, tubes - 8k / 5k triangles) ===== */
 function makeGL(){
 var cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:35;display:none';
 var gl=null;try{gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true})||cv.getContext('experimental-webgl')}catch(e){}
@@ -2540,8 +2540,8 @@ function roundedBox(M,hx,hy,hz,r,m,open){
 }
 function stud(M,cx,cy,cz,R,H,fr){
   /* profile with true normals: wall, a rounded rim, flat top */
-  var prof=[[R,0,1,0],[R,H-fr,1,0]],i,th,seg=18,j,base,a;
-  for(i=1;i<=3;i++){th=Math.PI/2*i/3;prof.push([R-fr+fr*Math.cos(th),H-fr+fr*Math.sin(th),Math.cos(th),Math.sin(th)])}
+  var prof=[[R,0,1,0],[R,H-fr,1,0]],i,th,seg=36,j,base,a;
+  for(i=1;i<=6;i++){th=Math.PI/2*i/6;prof.push([R-fr+fr*Math.cos(th),H-fr+fr*Math.sin(th),Math.cos(th),Math.sin(th)])}
   prof.push([0,H,0,1]);
   base=M.p.length/3;
   for(j=0;j<=seg;j++){
@@ -2616,7 +2616,7 @@ function underside(M,hxo,hzo,hy,r,cols,rows){
     for(i=0;i<cols;i++)for(j=0;j<rows;j++)if(Math.abs(mx-(-cols*4+4+i*8))<DR&&Math.abs(mz-(-rows*4+4+j*8))<DR)hole=true;
     if(!hole)addQuad(M,[[xs[a],yc,zs[b]],[xs[a+1],yc,zs[b]],[xs[a+1],yc,zs[b+1]],[xs[a],yc,zs[b+1]]],[0,-1,0],[.3,.3,.3,.3]);
   }
-  for(i=0;i<cols-1;i++)for(j=0;j<rows-1;j++)tube(M,-cols*4+8+i*8,-rows*4+8+j*8,3.255,2.55,y0+.1,yc,16);
+  for(i=0;i<cols-1;i++)for(j=0;j<rows-1;j++)tube(M,-cols*4+8+i*8,-rows*4+8+j*8,3.255,2.55,y0+.1,yc,40);
   for(i=0;i<cols;i++)for(j=0;j<rows;j++)dimple(M,-cols*4+4+i*8,-rows*4+4+j*8,DR,yc,.3,24);
   var w=.18,pr=.32,ya=y0+.2;
   for(j=0;j<rows;j++){c=-rows*4+4+j*8;
@@ -2632,14 +2632,13 @@ function underside(M,hxo,hzo,hy,r,cols,rows){
 }
 function brick(cols,rows){
   var M=new Mesh(),hx=cols*4,hz=rows*4,hy=4.8,i,j;
-  roundedBox(M,hx-.05,hy,hz-.05,.55,3,true);
+  roundedBox(M,hx-.05,hy,hz-.05,.55,5,true);
   for(i=0;i<cols;i++)for(j=0;j<rows;j++)stud(M,-hx+4+i*8,hy-.02,-hz+4+j*8,2.4,1.8,.42);
   underside(M,hx-.05,hz-.05,hy,.55,cols,rows);
   return M;
 }
 
 
-ribBox=function(){};dimple=function(){}; /* the finest underside details are not worth it at this size */
 function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s}
 function prog(vs,fs){var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p}
 /* ---------- shaders ---------- */
