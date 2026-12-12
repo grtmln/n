@@ -1137,10 +1137,10 @@ var tmp=el('path',{},src),shapes=[];
   function ring(x){return[arc(x,R,0,2*Math.PI),arc(x,r,0,-2*Math.PI)]}
     function at(t){
     if(t===null)return[].concat(ring(38),ring(79),ring(107));
-    var polys=[],p=ease((t-.7)/.8);
+    var polys=[],p=ease((t-.4)/.8);
     if(p>=1)polys=ring(38);else if(p>0)polys=[arc(38,R,0,p*2*Math.PI).concat(arc(38,r,p*2*Math.PI,0))];
     /* both roll out of the first ring together, the third one has further to go and lands last */
-    if(t>1.45){polys=polys.concat(ring(38+41*ease((t-1.45)/.7)),ring(38+69*ease((t-1.45)/.9)))}
+    if(t>1.15){polys=polys.concat(ring(38+41*ease((t-1.15)/.7)),ring(38+69*ease((t-1.15)/.9)))}
     return polys}
   shapes.push({op:.085,logo:at})})();
 [].forEach.call(src.querySelectorAll('path.ln,g.ln>circle,g[fill="none"]>path,g[fill="none"]>circle'),function(e){
@@ -1207,11 +1207,11 @@ function render(){
   function path(poly){var s='M',i,q;for(i=0;i<poly.length;i++){q=pr(poly[i][0],poly[i][1]);s+=(i?'L':'')+q[0].toFixed(2)+' '+q[1].toFixed(2)}return s+'Z'}
   ground.setAttribute('d',path([[0,0],[500,0],[500,448],[0,448]]));
   grad.setAttribute('y1',pr(250,0)[1]);grad.setAttribute('y2',pr(250,448)[1]);
-  shapes.forEach(function(s,i){var p=tm===null?1:ease((tm-2.4-.6*i/shapes.length)/1.15);
+  shapes.forEach(function(s,i){var p=tm===null?1:ease((tm-2.1-.6*i/shapes.length)/1.15);
     if(s.logo){s.node.setAttribute('d',s.logo(tm).map(path).join('')||'M0 0')}
     else s.node.setAttribute('d',part(s.polys,p).map(path).join('')||'M0 0')});
   zones.forEach(function(z,i){
-    var p=tm===null?1:ease((tm-2.75-.18*i)/.85),fill=tm===null?1:ease((tm-3.35-.18*i)/.55);
+    var p=tm===null?1:ease((tm-2.45-.18*i)/.85),fill=tm===null?1:ease((tm-3.05-.18*i)/.55);
     /* stay an outline until the dark fill is fully in, otherwise the button flashes white */
     if(p>=1&&fill>=1)z.out.setAttribute('d',path(z.a));
     else{if(!z.ring)z.ring=dense(z.a,z.b);var k=Math.ceil(p*z.ring[0].length);z.out.setAttribute('d',k>1?path(z.ring[0].slice(0,k).concat(z.ring[1].slice(0,k).reverse())):'M0 0')}
