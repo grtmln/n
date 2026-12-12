@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" data-theme="color">
 <head>
@@ -308,7 +309,7 @@ section.aud[hidden]{display:none}
 </div>
 <div class="over">
 <h1 class="sr">slayground</h1>
-<p class="tl">A&nbsp;court where brands train to&nbsp;stop blending&nbsp;in. Consulting and&nbsp;training center of&nbsp;distinctiveness, by&nbsp;nuxnce.</p>
+<p class="tl">A&nbsp;court where brands train<br>to&nbsp;stop blending&nbsp;in. Consulting<br>and&nbsp;training center<br>of&nbsp;distinctiveness, by&nbsp;nuxnce.</p>
 <p class="mh">Tap a spot on the floor.</p><div class="board" id="board" aria-live="polite"><small>coach’s board</small><h3>Call a play</h3><p>Tap a spot on the floor: sparring at the free-throw line, a fast break in the paint, a playbook on the wing, a head coach at center court.</p></div>
 </div>
 <div class="ctl"><button class="gbtn" id="gb" type="button" aria-label="Shoot the basketball at the hoop"><canvas id="gcv" width="260" height="260"></canvas></button><div class="row"><button id="shoot" type="button">shoot</button><span>difference score</span><b id="score">0</b></div></div>
@@ -1125,11 +1126,20 @@ function outline(pts,hw){var L=[],R=[],i,n=pts.length;
     L.push([pts[i][0]+nx,pts[i][1]+ny]);R.push([pts[i][0]-nx,pts[i][1]-ny])}
   return L.concat(R.reverse())}
 var tmp=el('path',{},src),shapes=[];
-/* big faint slayground symbol painted on the floor (drawn first, so court lines stay on top) */
-(function(){var k=2.3,cx=250,cy=300,stretch=1.35,polys=[];
-  function ring(x,r,dir){var p=[],i,a;for(i=0;i<96;i++){a=dir*i/96*2*Math.PI;p.push([cx+(x-72.5)*k+Math.cos(a)*r*k,cy+Math.sin(a)*r*k*stretch])}return p}
-  [38,79,107].forEach(function(x){polys.push(ring(x,36.15,1),ring(x,27.15,-1))});
-  shapes.push({polys:polys,op:.085,fade:true})})();
+/* big faint slayground symbol painted on the floor (drawn first, so court lines stay on top);
+   it enters like the logo in the top bar: first ring draws itself, the other two roll out of it */
+(function(){var k=2.3,cx=250,cy=300,stretch=1.35,R=36.15,r=27.15;
+  function pt(x,rad,a){return[cx+(x-72.5)*k+Math.cos(a)*rad*k,cy+Math.sin(a)*rad*k*stretch]}
+  function arc(x,rad,from,to){var p=[],i,n=Math.max(2,Math.ceil(Math.abs(to-from)*16));for(i=0;i<=n;i++)p.push(pt(x,rad,from+(to-from)*i/n));return p}
+  function ring(x){return[arc(x,R,0,2*Math.PI),arc(x,r,0,-2*Math.PI)]}
+    function at(t){
+    if(t===null)return[].concat(ring(38),ring(79),ring(107));
+    var polys=[],p=ease((t-.7)/.8);
+    if(p>=1)polys=ring(38);else if(p>0)polys=[arc(38,R,0,p*2*Math.PI).concat(arc(38,r,p*2*Math.PI,0))];
+    /* both roll out of the first ring together, the third one has further to go and lands last */
+    if(t>1.45){polys=polys.concat(ring(38+41*ease((t-1.45)/.7)),ring(38+69*ease((t-1.45)/.9)))}
+    return polys}
+  shapes.push({op:.085,logo:at})})();
 [].forEach.call(src.querySelectorAll('path.ln,g.ln>circle,g[fill="none"]>path,g[fill="none"]>circle'),function(e){
   var cs=getComputedStyle(e),hw=parseFloat(cs.strokeWidth)/2,op=parseFloat(cs.strokeOpacity),round=cs.strokeLinecap==='round';
   var da=cs.strokeDasharray==='none'?null:cs.strokeDasharray.split(/[ ,]+/).map(parseFloat);
@@ -1171,9 +1181,10 @@ st.insertBefore(svg,floor);st.appendChild(hoop);st.classList.add('flat');
 var hs=hoop.querySelectorAll('svg');
 
 /* intro drawing: seconds since the intro started (null = show everything) */
-var t0=null;
+var clock=0,prev=null;
 function introTime(){var c=document.documentElement.classList;if(c.contains('intro-wait'))return 0;if(!c.contains('intro-go'))return null;
-  if(t0===null)t0=performance.now();var t=(performance.now()-t0)/1000;return t<3?t:null}
+  /* a slow frame pauses the clock instead of skipping ahead */
+  var now=performance.now();if(prev!==null)clock+=Math.min(34,now-prev);prev=now;var t=clock/1000;return t<4.6?t:null}
 function ease(x){x=Math.max(0,Math.min(1,x));return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
 function part(polys,p){if(p>=1)return polys;var w=polys.map(function(q){return q.dot?3:q.length/2}),left=p*w.reduce(function(a,b){return a+b},0),out=[];
   for(var i=0;i<polys.length&&left>0;i++){var q=polys[i];if(q.dot){out.push(q)}else{var n=q.length/2,k=Math.min(n,Math.ceil(left));if(k>1)out.push(q.slice(0,k).concat(q.slice(q.length-k)))}left-=w[i]}
@@ -1193,11 +1204,11 @@ function render(){
   function path(poly){var s='M',i,q;for(i=0;i<poly.length;i++){q=pr(poly[i][0],poly[i][1]);s+=(i?'L':'')+q[0].toFixed(2)+' '+q[1].toFixed(2)}return s+'Z'}
   ground.setAttribute('d',path([[0,0],[500,0],[500,448],[0,448]]));
   grad.setAttribute('y1',pr(250,0)[1]);grad.setAttribute('y2',pr(250,448)[1]);
-  shapes.forEach(function(s,i){var p=tm===null?1:ease((tm-.75-.6*i/shapes.length)/1.15);
-    if(s.fade){s.node.setAttribute('fill-opacity',s.op*p);s.node.setAttribute('d',s.polys.map(path).join(''))}
+  shapes.forEach(function(s,i){var p=tm===null?1:ease((tm-2.4-.6*i/shapes.length)/1.15);
+    if(s.logo){s.node.setAttribute('d',s.logo(tm).map(path).join('')||'M0 0')}
     else s.node.setAttribute('d',part(s.polys,p).map(path).join('')||'M0 0')});
   zones.forEach(function(z,i){
-    var p=tm===null?1:ease((tm-1.15-.18*i)/.85),fill=tm===null?1:ease((tm-1.75-.18*i)/.55);
+    var p=tm===null?1:ease((tm-2.75-.18*i)/.85),fill=tm===null?1:ease((tm-3.35-.18*i)/.55);
     if(p>=1)z.out.setAttribute('d',path(z.a));
     else{if(!z.ring)z.ring=dense(z.a,z.b);var k=Math.ceil(p*z.ring[0].length);z.out.setAttribute('d',k>1?path(z.ring[0].slice(0,k).concat(z.ring[1].slice(0,k).reverse())):'M0 0')}
     z.inn.setAttribute('d',path(z.b));z.inn.style.opacity=fill;z.tg.style.opacity=fill;
@@ -1275,5 +1286,9 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
 setTimeout(go,2000);
 })();
 </script>
+<style>
+/* keep the intro on its four lines */
+@media (min-width:821px){.over>.tl{max-width:none;white-space:nowrap}}
+</style>
 </body>
 </html>
