@@ -351,7 +351,7 @@ section.aud[hidden]{display:none}
 <h2 data-focus class="rv">Ready for tip-off?</h2>
 <div class="legos" aria-hidden="true"><canvas id="legoc"></canvas></div>
 <ol class="gp">
-<li><b>01</b><strong>Build something from LEGO</strong><span>Play with the bricks above and make whatever your brand feels like. Send us a photo of your creation.</span></li>
+<li><b>01</b><strong>Build something from LEGO</strong><span>Play with the bricks above and make whatever your brand feels like. Send us a photo of your creation.</span><button type="button" class="pill" disabled>lego builder soon</button></li>
 <li><b>02</b><strong>Attach a detailed brief</strong><span>Pick an option and fill in the form. The more you tell us, the better the first move.</span><a class="pill" href="#brief">open the briefs</a></li>
 <li><b>03</b><strong>Let’s play</strong><span>Send it all to us and we kick off the game.</span><a class="pill" href="mailto:hello@nuxnce.com?subject=Slayground">hello@nuxnce.com</a></li>
 </ol>
@@ -1192,5 +1192,17 @@ if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0
 addEventListener('resize',render);
 })();
 </script>
+<style>
+/* big soft numbers behind the three game plan cards */
+.gp li{position:relative;overflow:hidden;isolation:isolate;container-type:inline-size;min-height:250px;padding-top:96px}
+.gp li>b{position:absolute;z-index:-1;top:-.18em;right:20px;font:800 min(68cqw,190px)/1 var(--d);letter-spacing:-.04em;transform:scaleX(.74);transform-origin:100% 50%;color:rgb(255 255 255 / .055);white-space:nowrap;pointer-events:none;user-select:none}
+@media (max-width:820px){.gp li{min-height:0}}
+.gp button.pill:disabled{cursor:default}
+</style>
+<style>
+/* big soft "game plan" behind the headline */
+.cta .bf-eye{position:relative;left:50%;width:max-content;transform:translateX(-50%);margin:0 0 .3em;font:800 min(10vw,190px)/1 var(--d);letter-spacing:-.04em;text-transform:none;text-align:center;white-space:nowrap;color:rgb(255 255 255 / .07);pointer-events:none;user-select:none}
+.cta h2{position:relative;z-index:1}
+</style>
 </body>
 </html>
