@@ -308,7 +308,7 @@ section.aud[hidden]{display:none}
 </div>
 <div class="over">
 <h1 class="sr">slayground</h1>
-<p class="tl">A court where brands train to stop blending in. Consulting and training center of distinctiveness, by nuxnce.</p>
+<p class="tl">A&nbsp;court where brands train to&nbsp;stop blending&nbsp;in. Consulting and&nbsp;training center of&nbsp;distinctiveness, by&nbsp;nuxnce.</p>
 <p class="mh">Tap a spot on the floor.</p><div class="board" id="board" aria-live="polite"><small>coach’s board</small><h3>Call a play</h3><p>Tap a spot on the floor: sparring at the free-throw line, a fast break in the paint, a playbook on the wing, a head coach at center court.</p></div>
 </div>
 <div class="ctl"><button class="gbtn" id="gb" type="button" aria-label="Shoot the basketball at the hoop"><canvas id="gcv" width="260" height="260"></canvas></button><div class="row"><button id="shoot" type="button">shoot</button><span>difference score</span><b id="score">0</b></div></div>
@@ -1119,7 +1119,7 @@ var NS='http://www.w3.org/2000/svg';
 function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e}
 
 /* 1. read the drawing once and turn every stroke into outlines, in floor units */
-function circle(c,r){var p=[],i,a;for(i=0;i<14;i++){a=-i/14*2*Math.PI;p.push([c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r])}return p}
+function circle(c,r){var p=[],i,a;for(i=0;i<14;i++){a=-i/14*2*Math.PI;p.push([c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r])}p.dot=true;return p}
 function outline(pts,hw){var L=[],R=[],i,n=pts.length;
   for(i=0;i<n;i++){var a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty)||1,nx=-ty/l*hw,ny=tx/l*hw;
     L.push([pts[i][0]+nx,pts[i][1]+ny]);R.push([pts[i][0]-nx,pts[i][1]-ny])}
@@ -1129,7 +1129,7 @@ var tmp=el('path',{},src),shapes=[];
 (function(){var k=2.3,cx=250,cy=300,stretch=1.35,polys=[];
   function ring(x,r,dir){var p=[],i,a;for(i=0;i<96;i++){a=dir*i/96*2*Math.PI;p.push([cx+(x-72.5)*k+Math.cos(a)*r*k,cy+Math.sin(a)*r*k*stretch])}return p}
   [38,79,107].forEach(function(x){polys.push(ring(x,36.15,1),ring(x,27.15,-1))});
-  shapes.push({polys:polys,op:.085})})();
+  shapes.push({polys:polys,op:.085,fade:true})})();
 [].forEach.call(src.querySelectorAll('path.ln,g.ln>circle,g[fill="none"]>path,g[fill="none"]>circle'),function(e){
   var cs=getComputedStyle(e),hw=parseFloat(cs.strokeWidth)/2,op=parseFloat(cs.strokeOpacity),round=cs.strokeLinecap==='round';
   var da=cs.strokeDasharray==='none'?null:cs.strokeDasharray.split(/[ ,]+/).map(parseFloat);
@@ -1170,20 +1170,37 @@ var zones=[].map.call(src.querySelectorAll('.zn'),function(g){
 st.insertBefore(svg,floor);st.appendChild(hoop);st.classList.add('flat');
 var hs=hoop.querySelectorAll('svg');
 
+/* intro drawing: seconds since the intro started (null = show everything) */
+var t0=null;
+function introTime(){var c=document.documentElement.classList;if(c.contains('intro-wait'))return 0;if(!c.contains('intro-go'))return null;
+  if(t0===null)t0=performance.now();var t=(performance.now()-t0)/1000;return t<3?t:null}
+function ease(x){x=Math.max(0,Math.min(1,x));return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+function part(polys,p){if(p>=1)return polys;var w=polys.map(function(q){return q.dot?3:q.length/2}),left=p*w.reduce(function(a,b){return a+b},0),out=[];
+  for(var i=0;i<polys.length&&left>0;i++){var q=polys[i];if(q.dot){out.push(q)}else{var n=q.length/2,k=Math.min(n,Math.ceil(left));if(k>1)out.push(q.slice(0,k).concat(q.slice(q.length-k)))}left-=w[i]}
+  return out}
+function dense(a,b){var A=[],B=[],n=a.length,i,j;for(i=0;i<n;i++){var p=a[i],q=a[(i+1)%n],r=b[i],s=b[(i+1)%n],m=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/3));
+  for(j=0;j<m;j++){var f=j/m;A.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]);B.push([r[0]+(s[0]-r[0])*f,r[1]+(s[1]-r[1])*f])}}
+  A.push(A[0]);B.push(B[0]);return[A,B]}
+
 /* 3. same camera as the CSS version: perspective .30W, floor tilted 78deg */
 var SIN=Math.sin(78*Math.PI/180),COS=Math.cos(78*Math.PI/180),last='',vis=true;
 function render(){
   var sw=st.clientWidth,sh=st.clientHeight,W=floor.offsetWidth,o=(st.style.perspectiveOrigin||'50% 40%').split(' ');
   var ox=parseFloat(o[0])/100*sw,oy=parseFloat(o[1])/100*sh;
-  var key=[sw,sh,W,ox.toFixed(1),oy.toFixed(1)].join();if(key===last||!W)return;last=key;
+  var tm=introTime(),key=[sw,sh,W,ox.toFixed(1),oy.toFixed(1),tm===null?'':tm.toFixed(3)].join();if(key===last||!W)return;last=key;
   var P=.30*W,u=W/500,yb=sh+.02*W;
   function pr(vx,vy){var d=(470-vy)*u,s=P/(P+d*SIN);return[ox+(sw/2+(vx-250)*u-ox)*s,oy+(yb-d*COS-oy)*s]}
   function path(poly){var s='M',i,q;for(i=0;i<poly.length;i++){q=pr(poly[i][0],poly[i][1]);s+=(i?'L':'')+q[0].toFixed(2)+' '+q[1].toFixed(2)}return s+'Z'}
   ground.setAttribute('d',path([[0,0],[500,0],[500,448],[0,448]]));
   grad.setAttribute('y1',pr(250,0)[1]);grad.setAttribute('y2',pr(250,448)[1]);
-  shapes.forEach(function(s){s.node.setAttribute('d',s.polys.map(path).join(''))});
-  zones.forEach(function(z){
-    z.out.setAttribute('d',path(z.a));z.inn.setAttribute('d',path(z.b));
+  shapes.forEach(function(s,i){var p=tm===null?1:ease((tm-.75-.6*i/shapes.length)/1.15);
+    if(s.fade){s.node.setAttribute('fill-opacity',s.op*p);s.node.setAttribute('d',s.polys.map(path).join(''))}
+    else s.node.setAttribute('d',part(s.polys,p).map(path).join('')||'M0 0')});
+  zones.forEach(function(z,i){
+    var p=tm===null?1:ease((tm-1.15-.18*i)/.85),fill=tm===null?1:ease((tm-1.75-.18*i)/.55);
+    if(p>=1)z.out.setAttribute('d',path(z.a));
+    else{if(!z.ring)z.ring=dense(z.a,z.b);var k=Math.ceil(p*z.ring[0].length);z.out.setAttribute('d',k>1?path(z.ring[0].slice(0,k).concat(z.ring[1].slice(0,k).reverse())):'M0 0')}
+    z.inn.setAttribute('d',path(z.b));z.inn.style.opacity=fill;z.tg.style.opacity=fill;
     var c=pr(z.cx,z.cy),l=pr(z.cx-1,z.cy),r=pr(z.cx+1,z.cy),t=pr(z.cx,z.cy-1),b=pr(z.cx,z.cy+1);
     z.tg.setAttribute('transform','matrix('+[(r[0]-l[0])/2,(r[1]-l[1])/2,(b[0]-t[0])/2,(b[1]-t[1])/2,c[0],c[1]].join(' ')+')')});
   /* the hoop stands upright at the far end, so it only needs scale and position */
@@ -1240,21 +1257,12 @@ html.intro-wait .over>*,html.intro-wait #court .ctl,html.intro-wait .flatsvg,htm
 html.intro-go .over>.tl,html.intro-go .over>.mh{animation:glide-l 1.3s cubic-bezier(.16,.8,.24,1) backwards}
 html.intro-go .over>.board{animation:glide-r 1.3s cubic-bezier(.16,.8,.24,1) .12s backwards}
 html.intro-go #court .ctl{animation:glide-u 1.3s cubic-bezier(.16,.8,.24,1) .3s backwards}
-html.intro-go .flatsvg{animation:power .45s ease-out backwards}
-/* every part ignites like its own neon tube: unlit, stutter, then steady */
-html.intro-go .flatsvg>path~path,html.intro-go .flatsvg>.zn,html.intro-go .stage .hoop{animation:neon 1.25s steps(1,end) .3s backwards}
-html.intro-go .flatsvg>path:nth-of-type(3n){animation-delay:.48s}
-html.intro-go .flatsvg>path:nth-of-type(3n+1){animation-delay:.66s}
-html.intro-go .stage .hoop{animation-delay:.2s}
-html.intro-go .flatsvg>.zn:nth-of-type(1){animation-delay:.8s}
-html.intro-go .flatsvg>.zn:nth-of-type(2){animation-delay:.92s}
-html.intro-go .flatsvg>.zn:nth-of-type(3){animation-delay:1.04s}
-html.intro-go .flatsvg>.zn:nth-of-type(4){animation-delay:1.16s}
+/* court: the floor and the hoop switch on first, then the lines and buttons draw themselves (timing in the court script) */
+html.intro-go .stage .hoop,html.intro-go .flatsvg{animation:strike .7s steps(1,end) .1s backwards}
 @keyframes glide-l{from{opacity:0;translate:-90px 0}}
 @keyframes glide-r{from{opacity:0;translate:90px 0}}
 @keyframes glide-u{from{opacity:0;translate:0 70px}}
-@keyframes neon{0%{opacity:.1}7%{opacity:.85}10%{opacity:.1}20%{opacity:.55}23%{opacity:.1}38%{opacity:1}43%{opacity:.18}52%{opacity:1}58%{opacity:.6}62%{opacity:1}74%{opacity:.82}78%,100%{opacity:1}}
-@keyframes power{from{opacity:0}}
+@keyframes strike{0%{opacity:.08}18%{opacity:1}30%{opacity:.08}52%{opacity:.6}62%{opacity:.15}74%,100%{opacity:1}}
 </style>
 <script>
 /* start the intro only once the page is really on screen */
