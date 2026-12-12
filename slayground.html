@@ -1318,5 +1318,62 @@ input,textarea,.bf-side,.bf-rv{-webkit-user-select:text;user-select:text}
 .aud .aud-w,.aud .aud-s{text-shadow:0 0 0 transparent;transition:color .7s ease,text-shadow .7s ease,opacity .7s ease}
 .aud .aud-w.out,.aud .aud-s.out{filter:none;color:transparent;text-shadow:0 0 26px rgb(242 241 238 / .9);opacity:0;transition-duration:.45s}
 </style>
+<!-- court grain: film grain on the floor, its lines, buttons and the hoop (the nuxnce logo stays clean) -->
+<style>
+.courtgrain{position:absolute;pointer-events:none;will-change:transform}
+html.intro-wait .courtgrain{opacity:0}
+html.intro-go .courtgrain{animation:strike .4s steps(1,end) .03s backwards}
+</style>
+<script>
+(function(){
+var st=document.querySelector('.stage'),svg=st&&st.querySelector('.flatsvg'),hoop=st&&st.querySelector('.hoop');
+if(!svg||!hoop)return;
+var NS='http://www.w3.org/2000/svg',N=256,PX=.75; /* PX = size of one grain in screen pixels */
+var cv=document.createElement('canvas');cv.width=cv.height=N;var cx=cv.getContext('2d'),im=cx.createImageData(N,N),d=im.data,i;
+for(i=0;i<d.length;i+=4){var light=Math.random()<.5;d[i]=d[i+1]=d[i+2]=light?255:0;d[i+3]=Math.random()*(light?12:34)}
+cx.putImageData(im,0,0);var url=cv.toDataURL();
+function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e}
+var count=0,pats=[];
+function pattern(root){var id='grain'+(count++),p=el('pattern',{id:id,patternUnits:'userSpaceOnUse',width:N*PX,height:N*PX},el('defs',{},root));
+  el('image',{href:url,width:N*PX,height:N*PX},p);pats.push({p:p,svg:root});return'url(#'+id+')'}
+
+/* floor: a grain layer of its own. It is painted once and afterwards only moved by the graphics card:
+   when the camera sways, every point of the floor shifts by an amount that depends only on its depth, which is an exact
+   skew + stretch on screen, so one CSS transform keeps the grain (and its outline) glued to the floor */
+var floor=st.querySelector('.floor'),sheet=document.createElement('div');
+sheet.className='courtgrain';sheet.setAttribute('aria-hidden','true');sheet.style.backgroundImage='url('+url+')';
+sheet.style.backgroundSize=N*PX+'px '+N*PX+'px';st.insertBefore(sheet,svg.nextSibling);
+var SIN=Math.sin(78*Math.PI/180),COS=Math.cos(78*Math.PI/180),sw=0,sh=0,W=0,bx=0,by=0;
+function shape(){
+  sw=st.clientWidth;sh=st.clientHeight;W=floor.offsetWidth;if(!W)return;
+  var P=.30*W,u=W/500,ox=sw/2,oy=.4*sh,yb=sh+.02*W,m=2.5; /* m: half a line, so the outer lines are covered too */
+  var q=[[-m,-m],[500+m,-m],[500+m,448+m],[-m,448+m]].map(function(v){var d=(470-v[1])*u,s=P/(P+d*SIN);return[ox+(sw/2+(v[0]-250)*u-ox)*s,oy+(yb-d*COS-oy)*s]});
+  var xs=q.map(function(p){return p[0]}),ys=q.map(function(p){return p[1]});bx=Math.min.apply(0,xs);by=Math.min.apply(0,ys);
+  var n=sheet.style,clip='polygon('+q.map(function(p){return(p[0]-bx).toFixed(2)+'px '+(p[1]-by).toFixed(2)+'px'}).join(',')+')';
+  n.left=bx+'px';n.top=by+'px';n.width=Math.max.apply(0,xs)-bx+'px';n.height=Math.max.apply(0,ys)-by+'px';
+  n.webkitClipPath=clip;n.clipPath=clip;n.transformOrigin=-bx+'px '+-by+'px'}
+function follow(){
+  if(sw!==st.clientWidth||sh!==st.clientHeight||W!==floor.offsetWidth)shape();if(!W)return;
+  var o=(st.style.perspectiveOrigin||'50% 40%').split(' '),dx=(parseFloat(o[0])/100-.5)*sw,dy=(parseFloat(o[1])/100-.4)*sh,cot=COS/SIN;
+  var h=.4*sh-.3*W*cot,k=sh+.02*W-.4*sh+.3*W*cot;
+  sheet.style.transform='matrix('+[1,0,-dx/k,1-dy/k,dx*(1+h/k),dy*(1+h/k)].join(',')+')'}
+var ground=svg.querySelector('path');
+new MutationObserver(follow).observe(ground,{attributes:true,attributeFilter:['d']});addEventListener('resize',follow);follow();
+
+/* hoop: a grain copy right on top of every part, so it moves with the net and the ball */
+[].forEach.call(hoop.querySelectorAll('svg'),function(s){
+  var parts=[].filter.call(s.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon'),function(e){
+    return!e.closest('defs,clipPath,pattern,g[transform^="translate(68"]')});
+  if(!parts.length)return;var paint=pattern(s);
+  parts.forEach(function(e){var cs=getComputedStyle(e),c=e.cloneNode(false);c.removeAttribute('id');
+    c.style.fill=cs.fill==='none'?'none':paint;c.style.stroke=cs.stroke==='none'?'none':paint;
+    e.parentNode.insertBefore(c,e.nextSibling)})});
+
+/* the hoop drawing is scaled, so scale its grain back to screen size */
+function size(){pats.forEach(function(o){var m=o.svg.getScreenCTM();if(m&&m.a)o.p.setAttribute('patternTransform','scale('+1/m.a+')')})}
+addEventListener('resize',function(){requestAnimationFrame(function(){requestAnimationFrame(size)})});
+addEventListener('load',size);setTimeout(size,300);setTimeout(size,2500);requestAnimationFrame(function(){requestAnimationFrame(size)});
+})();
+</script>
 </body>
 </html>
