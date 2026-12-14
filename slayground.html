@@ -607,7 +607,7 @@ CFG.C=[YOU('Company / brand',[{k:'role',type:'text',l:'Your role'},{k:'web',type
 {t:'The partnership',d:'Drag the bars to say where the coaching should focus. The total is always 100.',f:[{k:'w',type:'weights',l:'Where should we lead?',items:[{id:'st',t:'Strategy',d:'direction, positioning'},{id:'cr',t:'Idea & creative direction',d:'the big idea, the look'},{id:'co',t:'Communication',d:'voice, campaigns, content'},{id:'ey',t:'You name it',d:'whatever the brand needs'}],radar:1},{k:'inv',type:'sl',l:'How do you want to work?',items:[{id:'i',t:'Involvement',l:'we brief, you deliver',r:'we lead end to end'},{id:'p',t:'Pace',l:'steady',r:'fast and bold'}]}]},
 {t:'Roster fit',d:'We work with a limited number of brands at a time, so we agree the fit first.',f:[{k:'len',type:'chips',l:'Length of the partnership',opts:['6 months','12 months','24 months +','Not sure yet'],req:1},{k:'ret',type:'bucket',l:'Monthly budget (EUR)',labels:['< 2k','2–4k','4–8k','8–15k','15k +']},{k:'why',type:'area',l:'Why do you want a head coach for the brand?'},{k:'when',type:'date',l:'Ideal start'}]},REV];
 var MN={A:'Holistic brand analysis',B:'New brand from zero',C:'Head coach (lead partner)',D:'Playbook (brand creation)',E:'Sparring (consulting)',F:'Fast break (ad-hoc creation)'},TL={A:'≈ 5 weeks: kick-off, research, synthesis, report',C:'long-term, limited number of brands: we agree the roster slot first',E:'a first sparring session within about a week',F:'ad hoc: often days, rarely more than 2 weeks'};
-var FREE_NAV=true;
+var FREE_NAV=false;
 var S={m:null,i:0,max:0,v:{A:{},B:{},C:{},D:{},E:{},F:{}}},KEY='sg-brief';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.m&&CFG[d.m]){S=d}}catch(e){}}
@@ -673,6 +673,7 @@ function side(){var sd=Q('.bf-side');if(!S.m){return}var fs=fields(),done=0,ls='
 function err(m){Q('.bf-err').textContent=m}
 /* steps */
 function ok(s){var m=[];(s.f||[]).forEach(function(f){var v=V()[f.k];if(f.req&&!fmt(f,v))m.push(f.l);if(f.type==='email'&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))m.push('a valid email')});return m}
+function lim(){var a=steps(),k=0;while(k<S.max&&k<a.length-1&&!ok(a[k]).length)k++;return k}
 function text(){var o=['SLAYGROUND BRIEF: '+MN[S.m],''];fields().forEach(function(f){var s=fmt(f,V()[f.k]);if(s)o.push(f.l+'\n  '+s)});var w=weeks();if((S.m==='B'||S.m==='D')&&w)o.push('Phase 1 effort\n  about '+w+' weeks of work');return o.join('\n')}
 function rev(box){var dl=E('dl','bf-rv');fields().forEach(function(f){var s=fmt(f,V()[f.k]);if(s){dl.appendChild(E('dt',null,esc(f.l)));dl.appendChild(E('dd',null,esc(s)))}});if(!dl.children.length)dl.appendChild(E('dd',null,'Nothing filled in yet, go back and add a few answers.'));box.appendChild(dl);
  var ck=E('label','bf-ck','<input type="checkbox"><span>I agree that nuxnce may contact me about this brief. Nothing is sent until I press a button below.</span>'),ac=E('div','bf-act');box.appendChild(ck);
@@ -684,11 +685,11 @@ function rev(box){var dl=E('dl','bf-rv');fields().forEach(function(f){var s=fmt(
 function show(){var s=steps()[S.i],st=Q('.bf-stage'),n=steps().length;st.innerHTML='';st.style.animation='none';void st.offsetWidth;st.style.animation='';
  st.appendChild(E('h3',null,esc(s.t)));st.appendChild(E('p','bf-sd',esc(s.d)));
  if(s.rev)rev(st);else s.f.forEach(function(f){var b=E('div','bf-f'),l=E('label','bf-l'+(f.req?' req':''),esc(f.l));if(f.type==='text'||f.type==='email'||f.type==='url'||f.type==='date'||f.type==='area')l.htmlFor='bf-'+f.k;b.appendChild(l);ctl(f,b);st.appendChild(b)});
- var li='';steps().forEach(function(x,i){li+='<li class="'+(i===S.i?'on':i<S.i?'ok':'')+'"><button type="button" data-i="'+i+'"'+((!FREE_NAV&&i>S.max)?' disabled':'')+'>'+(i<S.i?'✓ ':String(i+1).padStart(2,'0')+' ')+esc(x.t)+'</button></li>'});Q('.bf-st').innerHTML=li;
+ var li='';steps().forEach(function(x,i){li+='<li class="'+(i===S.i?'on':i<S.i?'ok':'')+'"><button type="button" data-i="'+i+'"'+((!FREE_NAV&&i>S.i&&i>lim())?' disabled':'')+'>'+(i<S.i?'✓ ':String(i+1).padStart(2,'0')+' ')+esc(x.t)+'</button></li>'});Q('.bf-st').innerHTML=li;
  Q('.bf-prog i').style.width=(S.i/(n-1)*100)+'%';Q('.bf-back').textContent=S.i===0?'← change option':'← back';Q('.bf-next').hidden=S.i===n-1;err('');side();save()}
 function go(i,focus){S.i=i;S.max=Math.max(S.max,i);show();if(focus){var r=Q('.bf-main').getBoundingClientRect();if(r.top<60)window.scrollTo({top:scrollY+r.top-90,behavior:'smooth'})}}
 var opened=0;function close(){opened=0;Q('.bf-app').hidden=true;[].forEach.call(root.querySelectorAll('.bf-m'),function(b){b.setAttribute('aria-checked',false)});var r=Q('.bf-mode').getBoundingClientRect();window.scrollTo({top:scrollY+r.top-120,behavior:'smooth'})}
-function pick(m,restore){S.m=m;if(!restore){S.i=0;S.max=0}opened=1;[].forEach.call(root.querySelectorAll('.bf-m'),function(b){b.setAttribute('aria-checked',b.dataset.m===m)});Q('.bf-app').hidden=false;show();if(!restore){var r=Q('.bf-app').getBoundingClientRect();window.scrollTo({top:scrollY+r.top-100,behavior:'smooth'})}}
+function pick(m,restore){S.m=m;if(!restore){S.i=0;S.max=0}opened=1;if(restore&&!FREE_NAV)S.i=Math.min(S.i,lim());[].forEach.call(root.querySelectorAll('.bf-m'),function(b){b.setAttribute('aria-checked',b.dataset.m===m)});Q('.bf-app').hidden=false;show();if(!restore){var r=Q('.bf-app').getBoundingClientRect();window.scrollTo({top:scrollY+r.top-100,behavior:'smooth'})}}
 [].forEach.call(root.querySelectorAll('.bf-m'),function(b){b.onclick=function(){if(S.m===b.dataset.m){if(opened){opened=0;Q('.bf-app').hidden=true;b.setAttribute('aria-checked',false)}else pick(S.m,1);return}pick(b.dataset.m)}});
 Q('.bf-next').onclick=function(){var m=ok(steps()[S.i]);if(!FREE_NAV&&m.length){err('Please fill in: '+m.join(', '));return}go(S.i+1,1)};
 Q('.bf-back').onclick=function(){if(S.i===0)close();else go(S.i-1,1)};
